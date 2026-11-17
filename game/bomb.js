@@ -1,5 +1,5 @@
 /* Bomb defusal prototype: browser view. Needs game/bomb-logic.js.
-   Open it with BombUI.open({ focus, stress, status, seed, onEvent, onClose }).
+   Open it with BombUI.open({ focus, stress, status, seed, onEvent, onClose, paused }). paused(): true freezes the timer and input (shell dropout).
    - source: "stress" (the stress meter), "focus" (the focus meter) or "test" (manual slider). Pick it in the top bar; the default is the first one available.
    - focus():  0..100 from the panel's focus meter, or null when there is no reading. FOCUS source: stress = 1 - focus/100 (focus 100 = no stress, focus 0 = full stress)
    - stress(): 0..1 from the stress meter, or null
@@ -694,6 +694,7 @@ function open(opts) {
   view.addEventListener("pointerdown", e => {
     if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) { /* no sound */ } }
     raw = [e.clientX, e.clientY]; handPos = [raw[0] + jit[0], raw[1] + jit[1]];
+    if (opts.paused && opts.paused()) return;
     if (S.state === "running") handPos = slipAt(handPos[0], handPos[1]);
     if (S.state !== "running") return;
     hand.classList.add("dn");
@@ -706,6 +707,7 @@ function open(opts) {
   let raf = 0, last = performance.now();
   function frame(now) { raf = requestAnimationFrame(frame); update(now); }
   function update(now) {
+    if (opts.paused && opts.paused()) { last = now; return; }   // two-player shell: a headband dropped, the game waits (timer and input frozen)
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     const src = L.stressTarget(source, opts, { none: no.checked, value: +sl.value / 100 }), target = src.target, noRead = src.noRead;
     S.stressSm += (target - S.stressSm) * (1 - Math.exp(-dt / T.smoothingSec));

@@ -23,6 +23,8 @@ const TESTS = [
   ["node", "panel/validation.test.js"], ["node", "tools/replay.test.js"],
   // two-player shell
   ["node", "panel/slot-store.test.js"], ["node", "panel/slot-status.test.js"], ["node", "panel/shell-layout.test.js"], ["node", "engine/profiles-sync.test.js"],
+  // games
+  ["node", "game/mkw/test/input.test.mjs"],
   [PY, "tools/test_cyton_helper.py"], [PY, "tools/test_autotune.py"], [PY, "game-py/test_link.py"]
 ];
 

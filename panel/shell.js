@@ -217,6 +217,7 @@
   }
   async function runSelfTest(name) {
     if (name === "shot1" || name === "shot2") { if (name === "shot2") addP2(); return; }   // screenshot set-ups only
+    if (name === "shotmk") { addP2(); await until(() => bridgeOf(2) && bridgeOf(2).status() === "live", 15000); await wait(4000); await GameMenu.play("mariokart-js"); setInterval(() => window.MKDSUI && MKDSUI._frame(), 20); return; }
     const pre = document.createElement("pre"); pre.id = "shellSelfTest"; pre.hidden = true; document.body.appendChild(pre);
     const out = { scenario: name, ok: false, notes: [] };
     try {
@@ -226,7 +227,7 @@
         const b = bridgeOf(1);
         Object.assign(out, { frames: document.querySelectorAll("#shHalves iframe").length, status: b.status(), focusState: b.focusNewState(), layout: layout.mode });
         out.ok = out.frames === 1 && out.status === "live" && !!out.focusState && layout.mode === "solo";
-      } else if (name === "split" || name === "drop" || name === "remove") {
+      } else if (name === "split" || name === "drop" || name === "remove" || name === "mk2p") {
         addP2();
         await until(() => bridgeOf(2) && bridgeOf(2).status() === "live", 15000);
         if (name === "split") {
@@ -244,6 +245,29 @@
           out.seriesDiffer = (out.samples >= 8 && (out.corr < 0.9 || Math.abs(out.means[0] - out.means[1]) >= 2)) || (s1.length >= 5 && s2.length >= 5 && Math.abs(m(s1) - m(s2)) >= 2);
           out.ok = out.frames === 2 && out.status.every(s => s === "live") && out.distinctEngineOut && out.seriesDiffer && o1.slot === 2 && o2.slot === 1
             && !out.half1.overlaps.length && !out.half2.overlaps.length && Math.min(out.half1.minFont, out.half2.minFont) >= 9;
+        } else if (name === "mk2p") {
+          await until(() => ["live", "held", "learning"].includes((bridgeOf(1).focusNewState() || {}).state) && ["live", "held", "learning"].includes((bridgeOf(2).focusNewState() || {}).state), 20000);
+          await GameMenu.play("mariokart-js");
+          const st = window.MKDSUI && MKDSUI._state(); if (!st) throw new Error("the game did not open");
+          const g = st.game, T = g.T, pump = setInterval(() => MKDSUI._frame(), 20);
+          st.script = (s, ins) => g.players.map(P => { const tp = T.pts[(P.idx + 7) % T.N], d = Math.atan2(tp.y - P.y, tp.x - P.x) - P.h, w = Math.atan2(Math.sin(d), Math.cos(d));
+            return { steer: Math.max(-1, Math.min(1, w * 2.5)), accel: true, brake: false, drift: false, item: false }; });
+          const d0 = g.players.map(P => P.dist); let match = 0, checks = 0;
+          for (let i = 0; i < 40; i++) { await wait(500);
+            [1, 2].forEach((n, k) => { const f = bridgeOf(n).focusNew(); if (f == null) return; checks++; if (Math.abs(g.players[k].mTarget - (0.5 + f / 100)) < 0.06) match++; }); }
+          const moved = g.players.map((P, k) => Math.round(P.dist - d0[k]));
+          const humans = g.players.length, mult = g.players.map(P => Math.round(P.m * 100) / 100);
+          // dropout: Player 2's headband drops -> the game pauses for everyone; back -> 3-2-1 -> it runs again
+          bridgeOf(2).test.drop(true);
+          const pausedOk = await until(() => paused, 4000), t0 = g.t; await wait(2000); const frozen = Math.abs(g.t - t0) < 1e-9;
+          bridgeOf(2).test.drop(false);
+          const resumed = await until(() => !paused, 15000), t1 = g.t; await wait(1500); const runs = g.t > t1 + 0.5;
+          out.dbg = { t: g.t, state: g.state, frame: g.frame, acc: st.acc, last: st.last, now: performance.now(), closed: st.closed, same: MKDSUI._state() === st };
+          Object.assign(out, { humans, moved, mult, focusChecks: checks, focusMatch: match, pausedOk, frozen, resumed, runs, gameOpen });
+          out.ok = humans === 2 && moved.every(m => m > 1500) && checks >= 10 && match >= checks * 0.8 && pausedOk && frozen && resumed && runs && gameOpen;
+          clearInterval(pump); MKDSUI.close();
+          out.closedOk = !gameOpen;
+          out.ok = out.ok && out.closedOk;
         } else if (name === "remove") {
           await wait(4000);
           const series = []; let removedAt = -1;
