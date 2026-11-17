@@ -9,7 +9,8 @@ function startRec(){
   if(!S.connected||S.rec)return;
   $("report").classList.remove("show");
   S.rec={t0:Date.now(),startDate:new Date(),samples:0,n:0,cap:FS*REC_MAX_SEC,t:new Float64Array(FS*REC_MAX_SEC),d:new Float32Array(FS*REC_MAX_SEC*REC_COLS),
-    startIdx:null,contactSum:[0,0,0,0],contactN:0,artSec:0,motSec:0,lost0:S.lostSamples,pLost0:PL.lost,fLo:focus.lo,fHi:focus.hi,full:false};
+    startIdx:null,contactSum:[0,0,0,0],contactN:0,artSec:0,motSec:0,lost0:S.lostSamples,pLost0:PL.lost,fLo:focus.lo,fHi:focus.hi,full:false,
+    shared:typeof pbSharedSession!=="undefined"?pbSharedSession:null}; // RECORD BOTH in the two-player shell: one id for both players' files
   setButtons();$("btnStart").classList.add("on");setSess(true);
 }
 const ENG_REC_COLNAMES=["eng_focus","eng_focus_state","eng_stress","eng_stress_state","eng_profile_conf","eng_mask"]; // new engine, appended after the motion columns
@@ -21,7 +22,7 @@ function colStats(r,c){let cnt=0,sum=0,sq=0,mn=Infinity,mx=-Infinity;
   return {cnt,mean:cnt?sum/cnt:NaN,rms:cnt?Math.sqrt(sq/cnt):NaN,min:mn,max:mx};}
 function buildReport(r){
   const dur=r.n?r.t[r.n-1]:0,dropped=S.lostSamples-r.lost0,total=r.n+dropped;
-  const rep={r,name:"Muse2_recording_"+stamp(r.startDate),started:r.startDate.toLocaleString(),dur,n:r.n,dropped,dropPct:total?dropped/total*100:0,
+  const rep={r,name:"Muse2_recording_"+(EMBED?"P"+SLOT+"_":"")+stamp(r.startDate), // embedded in the two-player shell: _P1_ / _P2_ in the namestarted:r.startDate.toLocaleString(),dur,n:r.n,dropped,dropPct:total?dropped/total*100:0,
     rate:dur>0?(r.n-1)/dur:0,art:r.artSec,mot:r.motSec,
     sensors:SENSORS.map((n,i)=>{const st=colStats(r,i);return {n,sub:SENSOR_SUB[i],contact:r.contactN?r.contactSum[i]/r.contactN:0,rms:st.rms,min:st.min,max:st.max,pp:st.max-st.min};}),
     bands:BANDS.map((b,i)=>{const st=colStats(r,4+i);return {n:b.name,range:b.range,rms:st.rms,max:Math.max(Math.abs(st.min),Math.abs(st.max))};}),
@@ -35,7 +36,7 @@ function buildReport(r){
 }
 const f1=(v,d=1)=>(v==null||v!==v||!isFinite(v))?"n/a":v.toFixed(d);
 function reportText(R){
-  const L=[];L.push("MUSE 2 RECORDING SUMMARY");L.push("Started: "+R.started);L.push("Length: "+f1(R.dur,2)+" s");
+  const L=[];L.push("MUSE 2 RECORDING SUMMARY");if(EMBED)L.push("Player "+SLOT);if(R.r.shared)L.push("Shared session: "+R.r.shared);L.push("Started: "+R.started);L.push("Length: "+f1(R.dur,2)+" s");
   L.push("Readings kept per sensor: "+R.n+" (measured rate "+f1(R.rate,1)+" per second, headband rate 256)");
   L.push("Dropped readings: "+R.dropped+" ("+f1(R.dropPct,2)+"%). Gaps are left as gaps in the time column, nothing is filled in.");
   L.push("Seconds with a big noise burst (blink or jaw clench): "+R.art);L.push("Seconds the motion gate paused focus (head movement or missing motion data): "+R.mot);L.push("");

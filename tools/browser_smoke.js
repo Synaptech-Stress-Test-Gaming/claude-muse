@@ -70,7 +70,7 @@ function shellJson(browser, scen, budget, size) {
   const m = /<pre id="shellSelfTest"[^>]*>([^<]*)<\/pre>/.exec(r.stdout || ""); try { return JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")); } catch (x) { return null; }
 }
 function shellCases(browser) {
-  for (const [scen, budget] of [["solo", 40000], ["split", 70000], ["remove", 60000], ["drop", 60000]]) {
+  for (const [scen, budget] of [["solo", 40000], ["split", 90000], ["remove", 60000], ["drop", 60000]]) {
     const j = shellJson(browser, scen, budget);
     ok(!!(j && j.ok), "shell " + scen + (j ? ": " + JSON.stringify(j).slice(0, 600) : ": no selftest JSON"));
   }

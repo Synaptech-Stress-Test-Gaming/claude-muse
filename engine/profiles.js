@@ -18,7 +18,7 @@
   const clone = o => JSON.parse(JSON.stringify(o));
 
   function create(o) {
-    o = Object.assign({ storage: null, now: () => Date.now(), key: KEY, ownerLabel: OWNER_LABEL }, o);
+    o = Object.assign({ storage: null, now: () => Date.now(), key: KEY, ownerLabel: OWNER_LABEL, onExternalChange: null }, o);
     const P = { data: null, notSaved: false, listeners: [] };
     function empty() { return { schemaVersion: 1, ownerId: null, guestCounter: 0, sessionCounter: 0, profiles: {}, sessions: [] }; }
     P.load = function () {
@@ -112,6 +112,20 @@
       for (const s of j.sessions) { const i = d.sessions.findIndex(x => x.id === s.id); if (i >= 0) d.sessions[i] = s; else d.sessions.push(s); }
       d.guestCounter = Math.max(d.guestCounter || 0, j.guestCounter || 0); d.sessionCounter = Math.max(d.sessionCounter || 0, j.sessionCounter || 0); if (!d.ownerId) d.ownerId = j.ownerId; P.save(); return true;
     };
+    /* Two players share this store (the two-player shell: two same-origin frames on one main thread, synchronous localStorage).
+       Every mutating method re-reads storage, applies its change to the fresh data and saves, so no write is lost to last-write-wins.
+       Nested calls (newGuest -> remove) reload only at the outermost level. With no storage, or after a failed save, memory is the truth. */
+    let depth = 0;
+    P.reload = function () { if (o.storage && !P.notSaved) P.load(); if (o.onExternalChange) { try { o.onExternalChange(P.data); } catch (e) {} } return P.data; };
+    function mutate(fn) {
+      if (depth === 0 && o.storage && !P.notSaved) P.load();
+      depth++; let r; try { r = fn(); } finally { depth--; }
+      if (depth === 0) P.save();
+      return r;
+    }
+    for (const m of ["ensureOwner", "newGuest", "nextSessionId", "rename", "commitSession", "relabelSession", "confirmSession", "merge", "remove", "importJSON"]) {
+      const f = P[m]; P[m] = function () { const a = arguments; return mutate(() => f.apply(P, a)); };
+    }
     P.load();
     return P;
   }

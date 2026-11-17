@@ -230,15 +230,18 @@
         addP2();
         await until(() => bridgeOf(2) && bridgeOf(2).status() === "live", 15000);
         if (name === "split") {
-          const f1 = [], f2 = [];
-          for (let i = 0; i < 40; i++) { await wait(500); const a = bridgeOf(1).focusNew(), b = bridgeOf(2).focusNew(); if (a != null && b != null) { f1.push(a); f2.push(b); } }
+          const f1 = [], f2 = [], s1 = [], s2 = [];   // paired samples, and each player's own (the simulated Player 2 is often held for "blinks")
+          const hist = [{}, {}], hs = (i, st) => { const k = st ? st.state + (st.state === "stale" ? ":" + st.reason : "") : "none"; hist[i][k] = (hist[i][k] || 0) + 1; };
+          for (let i = 0; i < 60; i++) { await wait(500); hs(0, bridgeOf(1).focusNewState()); hs(1, bridgeOf(2).focusNewState()); const a = bridgeOf(1).focusNew(), b = bridgeOf(2).focusNew(); if (a != null) s1.push(a); if (b != null) s2.push(b); if (a != null && b != null) { f1.push(a); f2.push(b); } }
+          out.states = hist;
           const w1 = slots[1].frame.contentWindow, w2 = slots[2].frame.contentWindow, m = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
           const o1 = otherSlot(1), o2 = otherSlot(2);
           Object.assign(out, { frames: document.querySelectorAll("#shHalves iframe").length, status: [bridgeOf(1).status(), bridgeOf(2).status()],
             distinctEngineOut: !!(w1.EngineOut && w2.EngineOut && w1.EngineOut !== w2.EngineOut), samples: f1.length, corr: Math.round(corr(f1, f2) * 1000) / 1000,
             means: [Math.round(m(f1) * 10) / 10, Math.round(m(f2) * 10) / 10], otherSlot: [o1.slot, o2.slot], profiles: [o2.profileId, o1.profileId], layout: { mode: layout.mode, arr: layout.arr, k: layout.k },
             half1: halfCheck(1), half2: halfCheck(2) });
-          out.seriesDiffer = out.samples >= 10 && (out.corr < 0.9 || Math.abs(out.means[0] - out.means[1]) >= 2);
+          out.own = [s1.length, s2.length, Math.round(m(s1) * 10) / 10, Math.round(m(s2) * 10) / 10];
+          out.seriesDiffer = (out.samples >= 8 && (out.corr < 0.9 || Math.abs(out.means[0] - out.means[1]) >= 2)) || (s1.length >= 5 && s2.length >= 5 && Math.abs(m(s1) - m(s2)) >= 2);
           out.ok = out.frames === 2 && out.status.every(s => s === "live") && out.distinctEngineOut && out.seriesDiffer && o1.slot === 2 && o2.slot === 1
             && !out.half1.overlaps.length && !out.half2.overlaps.length && Math.min(out.half1.minFont, out.half2.minFont) >= 9;
         } else if (name === "remove") {

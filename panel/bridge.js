@@ -59,6 +59,11 @@ window.PanelBridge = {
     setDemo(o) { o = o || {}; if (o.alpha != null) window.demoAlpha = o.alpha; if (o.beta != null) window.demoBeta = o.beta; if (o.gamma != null) window.demoGamma = o.gamma; if (o.hr != null) window.demoHr = o.hr; if (o.move != null) window.demoMove = o.move; }
   }
 };
+setInterval(() => {   // the other player's claim on the real Cyton greys out this player's CYTON button
+  const b = document.querySelector('#devSel [data-dev="cyton"]'), sh = pbShell(); if (!b || !sh) return;
+  const by = DEMO ? null : sh.claimedBy("cyton"), lock = !!(by && by !== SLOT);
+  b.disabled = lock; if (lock) b.title = "The Cyton is Player " + by; else if (b.title.startsWith("The Cyton is")) b.title = "OpenBCI Cyton + Daisy";
+}, 1000);
 /* ---------- arrangement: landscape (today) or portrait (a split half, panel/split.css) ---------- */
 function pbSetArrangement(arr, split) {
   const de = document.documentElement;

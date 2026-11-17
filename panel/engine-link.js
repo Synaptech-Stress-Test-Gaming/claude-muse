@@ -12,12 +12,16 @@ const engM = () => window.MuseEngine;
 (function () { const s = document.createElement("script"); s.src = "engine/tuned.js"; s.onerror = () => {}; document.head.appendChild(s); })();
 /* profile store (engine/profiles.js): localStorage museengine.profiles.v1, in memory when storage is blocked */
 window.engStore = (window.MuseEngine && MuseEngine.Profiles) ? MuseEngine.Profiles.create({ storage: (() => { try { return window.localStorage; } catch (e) { return null; } })() }) : null;
+/* the other player's panel (two-player shell) writes the same store: re-read it when it changes (the event fires in the sibling frame) */
+addEventListener("storage", e => { if (window.engStore && e.key === MuseEngine.Profiles.KEY) engStore.reload(); });
 
 /* ---------- device choice: any time; a click on the other device disconnects the current one first, then connects the new one ---------- */
 function engSetDevice(d) {
   if (d !== "muse" && d !== "cyton") return false;
   if (d === S.dev) return true;
+  if (d === "cyton" && typeof pbShell === "function" && pbShell() && !DEMO && pbShell().claimedBy("cyton") && pbShell().claimedBy("cyton") !== SLOT) { toast("The Cyton is Player " + pbShell().claimedBy("cyton") + ".", "error", 6000); return false; }
   if (S.connected || S.connecting) { engDisconnect(); S.connected = false; S.connecting = false; }
+  if (d === "muse") engCyRelease();
   S.dev = d; try { localStorage.setItem(slotKey("muse2panel.device"), d); } catch (e) {}
   engState.eng = null; engState.engKey = null; engState.out = null; window.EngineOut = null;
   engDisplaySetup(d === "cyton" ? (engState.fsDisp || 125) : FS);
@@ -38,7 +42,15 @@ function engSetDevice(d) {
    Page load does the same silently, or says "Press Connect".
    The dongle is always read by the browser and the helper only looks for the WiFi Shield, so the two never fight over the board. */
 const engCyCommon = () => ({ onFrame: engOnFrame, onMessage: engOnHelperMsg, onStatus: engOnHelperStatus });
+function engCyClaim() {   // two-player shell: only one player may use the real Cyton (?demo=1 is exempt so tests can run Cyton + Cyton)
+  const sh = typeof pbShell === "function" ? pbShell() : null; if (!sh || DEMO) return true;
+  if (sh.claim("cyton", SLOT)) return true;
+  toast("The Cyton is Player " + sh.claimedBy("cyton") + ". Two real Cytons are not supported: use a Muse for this player.", "error", 9000); return false;
+}
+function engCyRelease() { const sh = typeof pbShell === "function" ? pbShell() : null; if (sh) sh.release("cyton", SLOT); }
+addEventListener("beforeunload", engCyRelease);
 function engStartCy(adapter, kind) {
+  if (kind !== "sim" && !engCyClaim()) { try { adapter.stop(); } catch (e) {} setStatus("bad", "Cyton in use"); return adapter; }
   if (engState.cy) { try { engState.cy.stop(); } catch (e) {} }
   S.connecting = true; S.userDisconnected = false; setButtons(); setStatus("search", "Connecting");
   resetStream(); engState.firstFrameWall = 0;   // timers such as the 20 s "no ECG" help count from this connection
@@ -89,7 +101,7 @@ function engDisconnect() {
   if (S.dev !== "cyton") { engEndSession(); return disconnectMuse(); }
   S.userDisconnected = true;
   if (engState.cy && engState.cyKind === "helper") { try { engState.cy.send("shutdown"); } catch (e) {} }   // the WiFi link exits with the panel's Disconnect
-  if (engState.cy) engState.cy.stop(); engState.cy = null;
+  if (engState.cy) engState.cy.stop(); engState.cy = null; engCyRelease();
   engEndSession(); engState.eng = null; engState.engKey = null;
   S.connected = false; S.connecting = false; setButtons(); setStatus("bad", "Disconnected"); if (S.rec) stopRec(true);
 }
@@ -139,7 +151,8 @@ function engEnsureEngine(f) {
     unusedChannels: f.device === "cyton" && cfg ? cfg.unusedChannels : [], mains: cfg && cfg.mains || 60, accel: f.device === "cyton" && cfg && cfg.accel === false ? false : null,
     priors: M.PRIORS, tuned: M.TUNED || null, store: window.engStore || null,
     legacyProvider: f.device === "muse" ? () => ({ focus: S.connected ? pctOf(focus) : null, stress: window.StressMeter ? StressMeter.value() : null }) : null,
-    motionTh: f.device === "muse" && MOT.th && MOT.th.calibrated ? MOT.th : null, undoPanelHp: f.device === "muse" });
+    motionTh: f.device === "muse" && MOT.th && MOT.th.calibrated ? MOT.th : null, undoPanelHp: f.device === "muse",
+    firstOwner: SLOT !== 2, excludeProfile: EMBED ? () => (typeof pbOther === "function" ? pbOther().profileId : null) || null : null });   // two-player shell: Player 2 never gets the owner by default, nor Player 1's profile
   engState.eng.onEvent = engOnButton;
   if (engState.selfcheck && f.device === "cyton") engState.eng.setHelperInfo(engState.selfcheck);
   if (f.device === "cyton") engLegacyLoad();
@@ -221,4 +234,5 @@ function engLegacyNote(st) { const L = engLegacy(); if (!S.connected) return "Co
 
 /* ---------- identity: the tick confirms, the cross relabels the whole session (engine/identity.js + engine/profiles.js) ---------- */
 function engProfileConfirm() { const id = engState.eng && engState.eng.identity; if (id && id.confirm()) toast("Thanks. This session now counts for " + (id.label || "you") + ".", "info", 4000); }
-function engProfileRelabel(pid) { const id = engState.eng && engState.eng.identity; if (!id) return; if (id.relabel(pid)) toast("This session now belongs to " + (id.label || "the chosen profile") + ".", "info", 4000); }
+function engProfileRelabel(pid) { const id = engState.eng && engState.eng.identity; if (!id) return;
+  if (pid !== "new" && id.excluded && pid === id.excluded()) { toast("That profile is Player " + (SLOT === 1 ? 2 : 1) + " right now.", "error", 6000); return; } if (id.relabel(pid)) toast("This session now belongs to " + (id.label || "the chosen profile") + ".", "info", 4000); }
