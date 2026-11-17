@@ -16,14 +16,26 @@ const engGameQ=[]; // button events for the in-page games (a separate queue from
 function engGameEvent(ev){engGameQ.push({id:ev.id,type:ev.type,t:ev.t,conf:ev.conf});if(engGameQ.length>64)engGameQ.shift();const q=engHttpQueue();if(q)q.push(ev);}
 function marioReady(){return focusReady();}   // kept for older callers
 function updateMarioBtn(){}                    // renderFocus() still calls this; the menu needs no per-frame update
-addEventListener("load",()=>GameMenu.attach({button:$("btnMario"),note:null,
-  ctx:()=>({stage:$("stage"),connected:S.connected,focusReady:focusReady(),stressLive:stressLive(),
+/* New-engine focus for games, whatever the NEW/LEGACY switch says (Mario Kart always uses it) */
+function pbFocusNew(){const o=window.EngineOut;return S.connected&&o&&o.focus&&["live","held","learning"].includes(o.focus.state)?o.focus.value:null;}
+function pbFocusNewState(){const o=window.EngineOut;if(!S.connected||!o||!o.focus)return null;const f=o.focus;return {value:f.value,state:f.state,reason:f.reason||null,conf:f.conf};}
+/* the ctx games get (GameMenu.attach here, PanelBridge.getCtx() for the shell): built by this one function.
+   players: [this same ctx] (the shell replaces it with one ctx per player) */
+function pbGameCtx(){
+  const c={slot:SLOT,color:typeof PB_COLORS!=="undefined"?PB_COLORS[SLOT]:"#19c3d6",
+    label:()=>{const p=window.EngineOut&&EngineOut.profile;return p&&p.label?p.label:"Player "+SLOT;},
+    stage:$("stage"),connected:S.connected,focusReady:focusReady(),stressLive:stressLive(),
     focus:()=>gameFocus(), // games always get the focus score, even when the panel shows stress
     stress:()=>{if(engIsNew()){const s=window.EngineOut&&EngineOut.stress;return S.connected&&s&&s.value!=null?s.value/100:null;}const v=window.StressMeter&&StressMeter.value();return v==null?0:v/100;},
     metrics:()=>window.EngineOut?{focus:EngineOut.focus,stress:EngineOut.stress,drowsiness:EngineOut.drowsiness}:null,
     events:()=>engGameQ.splice(0),engine:engMode,device:S.dev,
     sensors:()=>engSensors4().map(p=>({txt:p==null?"--":Math.round(p)+"%",cls:p==null?"":p>=70?"good":p>=40?"fair":"poor"})),
-    status:()=>{const d=S.dev==="cyton"?"Cyton":"Muse";return S.connected?(S.emitted>0?d+" live":d+" waiting"):d+" not connected";}})}));
+    status:()=>{const d=S.dev==="cyton"?"Cyton":"Muse";return S.connected?(S.emitted>0?d+" live":d+" waiting"):d+" not connected";},
+    focusNew:pbFocusNew,focusNewState:pbFocusNewState,link:()=>typeof pbLinkStatus==="function"?pbLinkStatus():(S.connected?"live":"idle")};
+  c.players=[c];
+  return c;
+}
+addEventListener("load",()=>GameMenu.attach({button:$("btnMario"),note:null,ctx:pbGameCtx}));
 /* 4 contact numbers for old games: the Muse sensors, or on the Cyton the contact of Fp1, Fp2, O1, O2 */
 function engSensors4(){
   if(S.dev!=="cyton")return S.pct.map(v=>S.connected&&S.emitted>0&&v!=null?v:null);
@@ -36,6 +48,7 @@ let engHttpQ_=null; // button events, resent until the server acknowledges them 
 function engHttpQueue(){if(!engHttpQ_&&window.MuseEngine&&MuseEngine.GameBody)engHttpQ_=MuseEngine.GameBody.queue();return engHttpQ_;}
 /* v2 body (engine/gamebody.js): the first five fields keep their old meaning; p = the Legacy focus (panel/focus.js passes pctOf(focus)) */
 function sendGame(p){
+  if(SLOT===2)return; // Player 2 never feeds the external game link (127.0.0.1:8765): Player 1 stays exactly as today
   const now=Date.now();
   if(gameBusy||now-gameLast<(gameOk?230:2000))return;
   gameLast=now;gameBusy=true;

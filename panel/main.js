@@ -10,5 +10,5 @@ $("btnStart").addEventListener("click",startRec);
 $("btnStop").addEventListener("click",()=>stopRec(false));
 if(params.get("view")==="raw")setView("raw");
 setButtons();setStatus("search","Searching");renderFocus();
-addEventListener("DOMContentLoaded",()=>engConnect(false)); // after every script has loaded (engine-link.js comes later)
+addEventListener("DOMContentLoaded",()=>{if(!window.PANEL_REDIRECTING)engConnect(false);}); // not while this page is being replaced by the two-player shell // after every script has loaded (engine-link.js comes later)
 addEventListener("beforeunload",()=>{try{if(S.device&&S.device.gatt.connected)S.device.gatt.disconnect();}catch(e){}});

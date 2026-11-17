@@ -21,6 +21,8 @@ const TESTS = [
   ["node", "engine/identity.test.js"], ["node", "engine/profiles.test.js"], ["node", "engine/clean.test.js"], ["node", "engine/legacy.test.js"],
   ["node", "engine/gamebody.test.js"], ["node", "engine/pipeline.test.js"], ["node", "engine/datasets.test.js"],
   ["node", "panel/validation.test.js"], ["node", "tools/replay.test.js"],
+  // two-player shell
+  ["node", "panel/slot-store.test.js"], ["node", "panel/slot-status.test.js"], ["node", "panel/shell-layout.test.js"],
   [PY, "tools/test_cyton_helper.py"], [PY, "tools/test_autotune.py"], [PY, "game-py/test_link.py"]
 ];
 

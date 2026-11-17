@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <title>Muse 2 Control Panel</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>try{var l=new URLSearchParams(location.search).get("look")||localStorage.getItem("muse2panel.look");document.documentElement.dataset.look=l==="clean"||l==="neon"?l:"cosmic";}catch(e){document.documentElement.dataset.look="cosmic";}</script>
+<script>(function(){var de=document.documentElement;try{var q=new URLSearchParams(location.search),l=q.get("look")||localStorage.getItem("muse2panel.look");
+if(q.get("embed")==="1"){de.dataset.look="clean";de.dataset.embed="1";de.dataset.slot=q.get("slot")==="2"?"2":"1";return;}
+de.dataset.look=l==="clean"||l==="neon"?l:"cosmic";
+if(de.dataset.look==="clean"&&q.get("noshell")!=="1"&&q.get("validate")!=="1"&&q.get("selftest")!=="1"){window.PANEL_REDIRECTING=true;location.replace("muse-shell.html"+location.search);}
+}catch(e){de.dataset.look="cosmic";}})();</script>
 <script>try{if(new URLSearchParams(location.search).get("stress")==="1")document.documentElement.classList.add("show-stress");}catch(e){}</script>
 <link rel="stylesheet" href="panel/ui.css">
 <link rel="stylesheet" href="focus/focus-switch.css">
 <link rel="stylesheet" href="panel/engine-ui.css">
+<link rel="stylesheet" href="panel/split.css">
 </head>
 <body>
 <div id="stage">
@@ -110,6 +115,8 @@
 <script src="game/menu.js"></script>
 <div id="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18v.5" stroke-linecap="round"/></svg><span id="toastText"></span></div>
 
+<script src="panel/slot-store.js"></script>
+<script src="panel/slot-status.js"></script>
 <script src="panel/core.js"></script>
 <script src="panel/pulse.js"></script>
 <script src="panel/motion.js"></script>
@@ -155,5 +162,6 @@
 <script src="panel/engine-ui.js"></script>
 <script src="panel/engine-link.js"></script>
 <script src="panel/validation.js"></script>
+<script src="panel/bridge.js"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
    Both are always computed, so switching is instant. Neither is a validated measure.
    Needs from the panel: $, S, focus, pctOf, renderFocus. Optional: S.mot (panel/motion.js), EngineOut, engMode (here). */
 "use strict";
-const MKEY = "muse2panel.focusmode", BKEY = "muse2panel.baselines", EKEY = "muse2panel.engine";
+const MKEY = slotKey("muse2panel.focusmode"), BKEY = slotKey("muse2panel.baselines"), EKEY = slotKey("muse2panel.engine");
 let MODE_PREF = "focus";
 try { const m = localStorage.getItem(MKEY); MODE_PREF = m === "stress" || m === "drowsy" ? m : "focus"; } catch (e) {}
 /* engine mode: URL ?engine=, else localStorage muse2panel.engine, else new (the validation protocol forces new) */

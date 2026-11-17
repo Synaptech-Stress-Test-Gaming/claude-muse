@@ -15,7 +15,7 @@ const MOT={
   CAL_SEC:30,CAL_MIN_KEEP:0.6,CAL_OUT_K:8,
   FLOOR:{acc:0.0015,gyro:0.3},                           // smallest MAD allowed, so a perfectly quiet calibration cannot give a hair-trigger
   DEFAULT:{acc:{entry:0.02,exit:0.01},gyro:{entry:10,exit:5},calibrated:false}, // provisional until the user runs the still calibration
-  KEY:"muse2panel.motcal",
+  KEY:slotKey("muse2panel.motcal"),
   th:null
 };
 MOT.th=JSON.parse(JSON.stringify(MOT.DEFAULT));

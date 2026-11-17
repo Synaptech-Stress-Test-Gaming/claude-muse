@@ -16,11 +16,12 @@ function findBrowser() {
   for (const n of ["chrome", "google-chrome", "chromium", "msedge"]) { const r = spawnSync(process.platform === "win32" ? "where" : "which", [n], { encoding: "utf8" }); if (r.status === 0 && r.stdout.trim()) return r.stdout.trim().split(/\r?\n/)[0]; }
   return null;
 }
-const fileUrl = q => "file:///" + path.join(ROOT, "muse-panel.html").replace(/\\/g, "/") + "?" + q;
-function run(browser, extra, url, budget) {
-  const prof = path.join(ROOT, ".tmp", "smoke-profile");
-  return spawnSync(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--user-data-dir=" + prof, "--allow-file-access-from-files", "--autoplay-policy=no-user-gesture-required", "--mute-audio",   // silent: the validation protocol beeps
-    "--virtual-time-budget=" + (budget || 30000)].concat(extra, [url]), { encoding: "utf8", timeout: 240000, maxBuffer: 64 * 1024 * 1024 });
+const fileUrl = (q, page) => "file:///" + path.join(ROOT, page || "muse-panel.html").replace(/\\/g, "/") + "?" + q;
+function run(browser, extra, url, budget, noFileAccess) {
+  const prof = path.join(ROOT, ".tmp", noFileAccess ? "smoke-profile-noflag" : "smoke-profile");
+  return spawnSync(browser, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--user-data-dir=" + prof].concat(noFileAccess ? [] : ["--allow-file-access-from-files"],
+    ["--autoplay-policy=no-user-gesture-required", "--mute-audio",   // silent: the validation protocol beeps
+    "--virtual-time-budget=" + (budget || 30000)], extra, [url]), { encoding: "utf8", timeout: 240000, maxBuffer: 64 * 1024 * 1024 });
 }
 let fails = 0;
 function ok(c, msg) { console.log((c ? "PASS " : "FAIL ") + msg); if (!c) fails++; }
@@ -29,6 +30,8 @@ function main() {
   if (!browser) { console.log("SKIPPED: no browser found"); return 0; }
   fs.mkdirSync(OUT, { recursive: true });
   const quick = process.argv.includes("--quick");
+  shellCases(browser);
+  if (process.argv.includes("--shell")) { console.log(fails ? fails + " FAILED" : "all passed (screenshots in .tmp/shots)"); return fails ? 1 : 0; }
   const devs = ["muse", "cyton"], looks = quick ? ["cosmic"] : ["cosmic", "clean", "neon"], engs = ["new", "legacy"], sizes = quick ? [[1366, 768]] : [[1366, 768], [1536, 864]];
   for (const d of devs) for (const l of looks) for (const e of engs) for (const [w, h] of sizes) {
     const name = d + "_" + l + "_" + e + "_" + w + "x" + h, file = path.join(OUT, name + ".png");
@@ -59,5 +62,25 @@ function main() {
   ok(vj && JSON.stringify(vj.blocks) === JSON.stringify(want), "validation protocol (fast): all 18 blocks have start and end markers in order" + (vj ? " (" + vj.blocks.length + " markers)" : " (no selftest JSON)"));
   console.log(fails ? fails + " FAILED" : "all passed (screenshots in .tmp/shots)");
   return fails ? 1 : 0;
+}
+/* the two-player shell (muse-shell.html): scripted scenarios (?shelltest=) read from <pre id="shellSelfTest">, the fallback without the
+   file-access flag, and screenshots of the split at three sizes and of solo */
+function shellJson(browser, scen, budget, size) {
+  const r = run(browser, ["--window-size=" + (size || "1672,941"), "--dump-dom"], fileUrl("demo=1&shelltest=" + scen, "muse-shell.html"), budget);
+  const m = /<pre id="shellSelfTest"[^>]*>([^<]*)<\/pre>/.exec(r.stdout || ""); try { return JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")); } catch (x) { return null; }
+}
+function shellCases(browser) {
+  for (const [scen, budget] of [["solo", 40000], ["split", 70000], ["remove", 60000], ["drop", 60000]]) {
+    const j = shellJson(browser, scen, budget);
+    ok(!!(j && j.ok), "shell " + scen + (j ? ": " + JSON.stringify(j).slice(0, 600) : ": no selftest JSON"));
+  }
+  const fb = run(browser, ["--window-size=1366,768", "--dump-dom"], fileUrl("demo=1", "muse-shell.html"), 15000, true);
+  ok(/Two-player mode needs the launcher/.test(fb.stdout || "") && /id="stage"/.test(fb.stdout || ""), "shell fallback: without --allow-file-access-from-files the page ends at the single panel with the launcher toast");
+  for (const [w, h, scen] of [[1672, 941, "shot2"], [1280, 720, "shot2"], [800, 1200, "shot2"], [1366, 768, "shot1"]]) {
+    const name = "shell_" + (scen === "shot2" ? "split" : "solo") + "_" + w + "x" + h, file = path.join(OUT, name + ".png");
+    try { fs.unlinkSync(file); } catch (x) {}
+    run(browser, ["--window-size=" + w + "," + h, "--screenshot=" + file], fileUrl("demo=1&shelltest=" + scen, "muse-shell.html"), 25000);
+    ok(fs.existsSync(file) && fs.statSync(file).size > 20000, "screenshot " + name);
+  }
 }
 process.exit(main());

@@ -7,7 +7,7 @@ let fails = 0;
 function ok(c, msg) { console.log((c ? "PASS " : "FAIL ") + msg); if (!c) fails++; }
 
 const stubs = `
-const FS=256;
+const FS=256;const slotKey=k=>k;
 const S={connected:true,emitted:1000,mot:null};
 const TOASTS=[];function toast(m){TOASTS.push(m);}
 const store={};const localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v;}};

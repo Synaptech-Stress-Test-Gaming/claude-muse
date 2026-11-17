@@ -1,0 +1,42 @@
+/* panel/shell.css: the two-player shell (muse-shell.html). Clean look tokens, the 44 px bar, the halves, the dropout strips, the pause box. */
+:root{--ink:#23272b;--muted:#5b6168;--line:#e2ddd0;--card:#fbf9f4;--panel:#fff;--soft:#f3f0e8;--green:#2f6b4f;--green-d:#24543e;--green-l:#e4efe8;--red:#b3402f;--amber-dot:#c58a1b;
+  --font-clean:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--p1:#19c3d6;--p2:#e0409f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+html{background:radial-gradient(ellipse 60% 50% at 88% -8%,rgba(255,255,255,.6),transparent 70%),linear-gradient(180deg,#4d9de0 0%,#86c1ee 42%,#c4e1f5 78%,#e8f3fa 100%) fixed}
+body{font-family:var(--font-clean);color:var(--ink);background:transparent}
+#shBar{position:fixed;left:0;right:0;top:0;height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(20,60,100,.12);z-index:10}
+#shBar[hidden]{display:none}
+#shBar .brand{display:flex;align-items:center;gap:10px;white-space:nowrap}
+#shBar .mono{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:linear-gradient(145deg,#2f3a36,#171a1c);color:#fff;font:700 17px/1 Georgia,"Times New Roman",serif}
+#shBar .brand b{font:700 17px/1 var(--font-clean);letter-spacing:.06em}
+#shBar .brand em{font:600 11px/1 var(--font-clean);letter-spacing:.2em;color:var(--muted);font-style:normal}
+#shBar .acts{display:flex;align-items:center;gap:8px}
+#shBar button{display:flex;align-items:center;gap:7px;height:32px;padding:0 12px;border:1px solid #c9c3b4;border-radius:9px;background:var(--panel);color:var(--ink);font:600 12px/1 var(--font-clean);letter-spacing:.08em;cursor:pointer}
+#shBar button svg{width:20px;height:20px}
+#shBar button:hover{background:var(--green-l);border-color:var(--green)}
+#shBar button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#shRec svg circle:last-child{fill:var(--red)}#shRec svg circle:first-child{stroke:var(--red)}
+#shRec.on{background:var(--red);border-color:#8f2f22;color:#fff}#shRec.on svg circle{stroke:#fff;fill:#fff}
+#shLook{display:flex;border:1px solid #c9c3b4;border-radius:9px;overflow:hidden}
+#shLook button{border:0;border-radius:0;height:30px;padding:0 10px;letter-spacing:.04em;font-weight:600}
+#shLook button.on{background:var(--green);color:#fff}
+#shBanner{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:11;padding:6px 14px;border-radius:8px;background:#fdf6e6;border:1px solid var(--amber-dot);font:600 12px/1.3 var(--font-clean);color:#5a4100}
+#shBanner[hidden]{display:none}
+#shHalves{position:fixed;inset:0}
+#shHalves iframe{position:absolute;border:0;display:block;background:transparent}
+html[data-players="2"] #shHalves iframe{border-top:3px solid var(--p1)}
+html[data-players="2"] #shHalves #shFrame2{border-top-color:var(--p2);box-shadow:inset 1px 0 0 rgba(35,39,43,.15)}
+.shStrip{position:absolute;z-index:5;display:flex;justify-content:center;align-items:center;gap:12px;pointer-events:none}
+.shStrip[hidden]{display:none}
+.shStrip>span,.shStrip>button{pointer-events:auto;font:600 13px/1.3 var(--font-clean);border-radius:10px;padding:8px 16px;box-shadow:0 6px 20px rgba(20,60,100,.22)}
+.shStrip>span{background:#fdf6e6;border:1px solid var(--amber-dot);color:#5a4100}
+.shStrip[data-kind="dead"]>span{background:#fdf1ee;border-color:var(--red);color:#5a1d14}
+.shStrip>button{border:1px solid var(--green-d);background:var(--green);color:#fff;cursor:pointer}
+.shStrip>button[hidden]{display:none}
+#shGame{position:fixed;inset:0;z-index:50;pointer-events:none}
+#shGame>*{pointer-events:auto}
+#shPause{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99995;padding:22px 30px;border-radius:14px;background:rgba(20,24,30,.9);color:#fff;font:600 20px/1.4 var(--font-clean);text-align:center;max-width:80vw;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#shPause[hidden]{display:none}
+#shBar button span{white-space:nowrap}
+@media (max-width:1000px){#shBar .brand em{display:none}#shBar button{padding:0 8px}#shFull span{display:none}#shLook button{padding:0 7px}}

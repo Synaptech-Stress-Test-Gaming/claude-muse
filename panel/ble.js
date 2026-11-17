@@ -44,14 +44,17 @@ async function connectMuse(userClicked){
   if(S.connecting||S.connected)return;
   S.connecting=true;S.userDisconnected=false;setButtons();
   try{
-    if(DEMO)return startDemo();
+    if(DEMO){if(window.pbDropBlock){S.connecting=false;setButtons();scheduleRetry();return;}return startDemo();} // a test drop (panel/bridge.js) keeps the retry failing
     if(!navigator.bluetooth)throw Object.assign(new Error("Bluetooth is not available in this window. Use the Open Muse Panel launcher."),{name:"NoBT"});
     setStatus("search","Searching");
     let dev=S.device;
-    if(!dev){try{const known=navigator.bluetooth.getDevices?await navigator.bluetooth.getDevices():[];dev=known.find(d=>/muse/i.test(d.name||""));}catch(e){}}
+    const ex=typeof pbExcludeIds==="function"?pbExcludeIds():[];  // the other player's headband is never taken (two-player shell)
+    if(!dev){try{const known=navigator.bluetooth.getDevices?await navigator.bluetooth.getDevices():[];let pref=null;try{pref=localStorage.getItem(slotKey("muse2panel.museId"));}catch(_){}
+      dev=SlotStore.pickKnownMuse(known,pref,ex,SLOT);}catch(e){}}
     if(!dev){
       if(!userClicked){S.connecting=false;setButtons();setStatus("search","Press Connect once");return;}
-      dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:"Muse"}],optionalServices:[SVC]});
+      dev=await pbRequestMuse();
+      if(ex.includes(dev.id)){S.connecting=false;setButtons();setStatus("search","Press Connect");const o=SLOT===1?2:1;toast("That headband is already Player "+o+". Choose the other Muse.","error",9000);return;}
     }
     S.device=dev;dev.removeEventListener("gattserverdisconnected",onDrop);dev.addEventListener("gattserverdisconnected",onDrop);
     setStatus("search","Connecting");
@@ -61,6 +64,7 @@ async function connectMuse(userClicked){
       catch(e){lastErr=e;try{dev.gatt.disconnect();}catch(_){}await sleep(1200*a);}
     }
     if(lastErr)throw lastErr;
+    try{localStorage.setItem(slotKey("muse2panel.museId"),dev.id);}catch(e){}
     S.fails=0;S.everConnected=true;S.connected=true;S.connecting=false;setStatus("on","Connected");setButtons();
     // safety net: if no brain data arrives with the pulse mode on, fall back to brain-only mode
     setTimeout(()=>{if(S.connected&&!DEMO&&S.emitted===0&&S.ctrl&&!PL.fallback){PL.fallback=true;const c=S.ctrl,w=m=>c.writeValueWithoutResponse(enc(m));
@@ -72,6 +76,12 @@ async function connectMuse(userClicked){
     toast(err&&err.name==="NoBT"?err.message:HELP,"error",14000);
     if(S.fails<3&&S.everConnected)scheduleRetry();
   }
+}
+/* the Bluetooth chooser: from this frame (the click is here); if a frame may not open it, the same click asks the parent page (not testable here) */
+async function pbRequestMuse(){
+  const opt={filters:[{namePrefix:"Muse"}],optionalServices:[SVC]};
+  let p;try{p=navigator.bluetooth.requestDevice(opt);}catch(e){if(EMBED&&(e.name==="SecurityError"||e.name==="NotAllowedError"))p=parent.navigator.bluetooth.requestDevice(opt);else throw e;}
+  try{return await p;}catch(e){if(EMBED&&e&&e.name==="SecurityError")return await parent.navigator.bluetooth.requestDevice(opt);throw e;}
 }
 function onDrop(){
   S.connected=false;S.connecting=false;setButtons();setBattery(null);if(S.rec)stopRec(true);
@@ -94,7 +104,7 @@ function setBattery(p){
 /* ============ simulated headband (testing only: add ?demo=1 to the address) ============ */
 let demoT=null,demoN=0,demoP=0,demoMA=0,demoMS=0;window.demoAlpha=28;window.demoBeta=14;window.demoHr=72;window.demoGamma=6;
 function startDemo(){
-  resetStream();S.connected=true;S.connecting=false;setStatus("on","Simulated data");setBattery(87);setButtons();
+  resetStream();S.connected=true;S.connecting=false;S.everConnected=true;setStatus("on","Simulated data");setBattery(87);setButtons();
   demoT=setInterval(()=>{
     const n=demoN++;
     for(let c=0;c<4;c++){

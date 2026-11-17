@@ -32,6 +32,12 @@ Close the OpenBCI GUI first: it holds the board.
 
 No headset? Add `?demo=1` to the address (`muse-panel.html?demo=1`, or `muse-panel.html?demo=1&device=cyton` for a simulated Cyton) and press Connect.
 
+### Two players (Clean look)
+
+In the **Clean** look the panel runs inside a small shell page (`muse-shell.html`) that can hold a second headband. Press **+ Add second Muse** (right column, under Games): the window splits into **Player 1** (left, cyan) and **Player 2** (right, magenta). Player 2 presses its own **Connect** and picks the *other* Muse once; after that it reconnects by itself, and the split comes back on the next start. **Remove Muse 2** (top right of Player 2's half) goes back to one panel. The bar on top holds **GAMES**, **RECORD BOTH**, **FULLSCREEN** and the look switch. Details and limits: `panel/README.md`.
+
+**The launchers now start Edge with `--allow-file-access-from-files`.** The shell can only talk to the two panels inside it with that flag (on `file://` pages Chrome and Edge otherwise treat every file as a separate origin). It lets pages in the panel's own Edge profile (`MusePanelProfile`, which only ever opens this panel) read local files; it keeps the same storage, so your profiles, baselines and Bluetooth permission stay. **Close every window of that Edge profile once** so the new flag takes effect. Opened any other way (for example a double-click on `muse-panel.html`), the Clean look falls back to today's single panel and says "Two-player mode needs the launcher". Cosmic and Neon are unchanged and single-player.
+
 ## The four outputs
 
 | Output | Devices | From | Meaning |

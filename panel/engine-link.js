@@ -18,7 +18,7 @@ function engSetDevice(d) {
   if (d !== "muse" && d !== "cyton") return false;
   if (d === S.dev) return true;
   if (S.connected || S.connecting) { engDisconnect(); S.connected = false; S.connecting = false; }
-  S.dev = d; try { localStorage.setItem("muse2panel.device", d); } catch (e) {}
+  S.dev = d; try { localStorage.setItem(slotKey("muse2panel.device"), d); } catch (e) {}
   engState.eng = null; engState.engKey = null; engState.out = null; window.EngineOut = null;
   engDisplaySetup(d === "cyton" ? (engState.fsDisp || 125) : FS);
   if (typeof engUiDevice === "function") engUiDevice();
@@ -47,8 +47,8 @@ function engStartCy(adapter, kind) {
   return adapter;
 }
 function engStartCySim() { return engStartCy(engM().Adapters.CytonSim.create(Object.assign({ fs: +(params.get("simfs") || 125), script: params.get("script") || "default" }, engCyCommon())), "sim"); }
-function engStartCyHelper() { try { localStorage.setItem("muse2panel.cytonLink", "wifi"); } catch (e) {} return engStartCy(engM().Adapters.Cyton.create(Object.assign({ url: "ws://127.0.0.1:" + (params.get("wsport") || 8766) }, engCyCommon())), "helper"); }
-function engStartCyDongle(port) { try { localStorage.setItem("muse2panel.cytonLink", "dongle"); } catch (e) {} return engStartCy(engM().Adapters.CytonSerial.create(Object.assign({ port }, engCyCommon())), "dongle"); }
+function engStartCyHelper() { try { localStorage.setItem(slotKey("muse2panel.cytonLink"), "wifi"); } catch (e) {} return engStartCy(engM().Adapters.Cyton.create(Object.assign({ url: "ws://127.0.0.1:" + (params.get("wsport") || 8766) }, engCyCommon())), "helper"); }
+function engStartCyDongle(port) { try { localStorage.setItem(slotKey("muse2panel.cytonLink"), "dongle"); } catch (e) {} return engStartCy(engM().Adapters.CytonSerial.create(Object.assign({ port }, engCyCommon())), "dongle"); }
 /* is the helper listening? (one WebSocket attempt, no retry loop) */
 function engProbeHelper(ms) {
   return new Promise(res => {
@@ -67,7 +67,7 @@ async function engConnect(userClicked) {
     return engStartCyDongle(M.Adapters.CytonSerial.fakePort({ source: engFakeCySource() }));
   }
   if (DEMO && params.get("helper") !== "1") return engStartCySim();
-  let last = "dongle"; try { last = localStorage.getItem("muse2panel.cytonLink") || "dongle"; } catch (e) {}
+  let last = "dongle"; try { last = localStorage.getItem(slotKey("muse2panel.cytonLink")) || "dongle"; } catch (e) {}
   const [helperUp, port] = await Promise.all([engProbeHelper(3000), M.Adapters.CytonSerial.knownPort()]);
   if (S.dev !== "cyton" || S.connected || S.connecting) return;
   if (userClicked && typeof engUiCyConnect === "function") return engUiCyConnect({ last: helperUp && !port ? "wifi" : last, helperUp, port });   // the Connect page (resumes at once when it can)
@@ -208,7 +208,7 @@ function engDisplayFrame(f) {
 if (S.dev === "cyton") engDisplaySetup(125);
 
 /* ---------- Legacy focus on the Cyton (engine/legacy.js runs inside the engine) ---------- */
-const ENG_LEG_KEY = "muse2panel.baselines.cyton";
+const ENG_LEG_KEY = slotKey("muse2panel.baselines.cyton");
 function engLegacy() { return engState.eng && engState.eng.legacy ? engState.eng.legacy : null; }
 function engLegacyLoad() { const L = engLegacy(); if (!L) return; try { const b = JSON.parse(localStorage.getItem(ENG_LEG_KEY)); if (b) L.setBaselines(b.lo, b.hi); } catch (e) {} }
 function engLegacyPct() { const L = engLegacy(); return S.connected && L ? L.pct() : null; }
