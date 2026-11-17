@@ -74,6 +74,12 @@ function shellCases(browser) {
     const j = shellJson(browser, scen, budget);
     ok(!!(j && j.ok), "shell " + scen + (j ? ": " + JSON.stringify(j).slice(0, 600) : ": no selftest JSON"));
   }
+  {   // the new Mario Kart, one player, through the shell (GPU on: software rendering draws no sky)
+    const file = path.join(OUT, "mkw_1p_1600x900.png"); try { fs.unlinkSync(file); } catch (x) {}
+    spawnSync(browser, ["--headless=new", "--use-angle=d3d11", "--ignore-gpu-blocklist", "--no-first-run", "--user-data-dir=" + path.join(ROOT, ".tmp", "smoke-profile"), "--allow-file-access-from-files", "--mute-audio",
+      "--window-size=1600,900", "--virtual-time-budget=9000", "--screenshot=" + file, fileUrl("mkwshot=1&quality=high", "muse-shell.html")], { encoding: "utf8", timeout: 240000 });
+    ok(fs.existsSync(file) && fs.statSync(file).size > 100000, "screenshot mkw_1p_1600x900 (new Mario Kart renderer)");
+  }
   const fb = run(browser, ["--window-size=1366,768", "--dump-dom"], fileUrl("demo=1", "muse-shell.html"), 15000, true);
   ok(/Two-player mode needs the launcher/.test(fb.stdout || "") && /id="stage"/.test(fb.stdout || ""), "shell fallback: without --allow-file-access-from-files the page ends at the single panel with the launcher toast");
   for (const [w, h, scen] of [[1672, 941, "shot2"], [1280, 720, "shot2"], [800, 1200, "shot2"], [1366, 768, "shot1"]]) {

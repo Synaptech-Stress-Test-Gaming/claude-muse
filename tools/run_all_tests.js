@@ -24,7 +24,7 @@ const TESTS = [
   // two-player shell
   ["node", "panel/slot-store.test.js"], ["node", "panel/slot-status.test.js"], ["node", "panel/shell-layout.test.js"], ["node", "engine/profiles-sync.test.js"],
   // games
-  ["node", "game/mkw/test/input.test.mjs"], ["node", "game/mkw/test/sim.test.mjs"], ["node", "game/mkw/test/items.test.mjs"], ["node", "game/mkw/test/track.test.mjs"],
+  ["node", "game/mkw/test/input.test.mjs"], ["node", "game/mkw/test/sim.test.mjs"], ["node", "game/mkw/test/items.test.mjs"], ["node", "game/mkw/test/track.test.mjs"], ["node", "game/mkw/test/models.test.mjs"],
   [PY, "tools/test_cyton_helper.py"], [PY, "tools/test_autotune.py"], [PY, "game-py/test_link.py"]
 ];
 

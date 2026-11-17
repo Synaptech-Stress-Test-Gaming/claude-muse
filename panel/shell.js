@@ -173,7 +173,16 @@
     bridge: bridgeOf, frame: n => slots[n] ? slots[n].frame : null, layout: () => layout, players: count, gameOpen: () => gameOpen, setGame, paused: () => paused };
 
   /* ---------- start ---------- */
+  /* the Mario Kart benchmark (?mkwbench=1) and a game screenshot set-up (?mkwshot=1|2): no panels, simulated players at focus 60 / 40 */
+  function gameOnly() {
+    const fake = n => Array.from({ length: n }, (_, i) => ({ slot: i + 1, focusNew: () => 60 - i * 20, focusNewState: () => ({ value: 60 - i * 20, state: "live" }), link: () => "live", status: () => "simulated", sensors: () => [], metrics: () => null, events: () => [] }));
+    import("../game/mkw/main.mjs").then(m => {   // relative to this script (panel/)
+      if (Q.get("mkwbench") === "1") m.bench({ pixelRatio: Q.get("dpr") ? +Q.get("dpr") : undefined, seconds: +(Q.get("secs") || 20), presets: Q.get("presets") ? Q.get("presets").split(",") : undefined, viewports: Q.get("vps") ? Q.get("vps").split(",").map(Number) : undefined });
+      else { m.open({ stage: $("shGame"), players: fake(+Q.get("mkwshot") || 1), paused: () => false }, { quality: Q.get("quality") || undefined }); setInterval(() => window.MKWUI && MKWUI._frame(), 16); }
+    }).catch(e => { const pre = document.createElement("pre"); pre.id = "mkwBench"; pre.textContent = "ERROR " + e.message; document.body.appendChild(pre); console.error(e); });
+  }
   function build() {
+    if (Q.get("mkwbench") === "1" || Q.get("mkwshot")) return gameOnly();
     $("shRec").addEventListener("click", recordBoth);
     $("shFull").addEventListener("click", toggleFullscreen);
     $("shGames").addEventListener("click", openGames);
