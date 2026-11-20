@@ -50,7 +50,7 @@ fit();addEventListener("resize",fit);
 function toast(msg,kind,ms){const t=$("toast");t.className=kind==="info"?"info":"";t.style.display="flex";$("toastText").textContent=msg;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",ms||6000);}
 function setStatus(kind,text){$("lamp").className=kind;$("statusText").textContent=text;}
 function setButtons(){
-  $("btnConnect").disabled=S.connected||S.connecting;
+  $("btnConnect").disabled=S.connected||(S.connecting&&!S.autoTry); // a silent reconnect at page load never locks Connect
   $("btnDisconnect").disabled=!(S.connected||S.connecting);
   $("btnStart").disabled=!S.connected||!!S.rec;
   $("btnStop").disabled=!S.rec;

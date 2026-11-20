@@ -42,7 +42,7 @@ async function linkOnce(dev){
 const HELP="Could not link with your Muse 2. Try this: 1) Close the Muse app on any phone or tablet. 2) In Windows Settings, Bluetooth & devices, remove 'Muse' if it is listed. 3) Turn the headband off, then on again. 4) Press Connect.";
 async function connectMuse(userClicked){
   if(S.connecting||S.connected)return;
-  S.connecting=true;S.userDisconnected=false;setButtons();
+  S.connecting=true;S.autoTry=!userClicked;S.userDisconnected=false;setButtons();
   try{
     if(DEMO){if(window.pbDropBlock){S.connecting=false;setButtons();scheduleRetry();return;}return startDemo();} // a test drop (panel/bridge.js) keeps the retry failing
     if(!pbBT())throw Object.assign(new Error("Bluetooth is not available in this window. Use the Open Muse Panel launcher."),{name:"NoBT"});
@@ -61,17 +61,19 @@ async function connectMuse(userClicked){
     setStatus("search","Connecting");
     let lastErr=null;
     for(let a=1;a<=3;a++){
+      if(S.device!==dev)break;
       try{resetStream();await linkOnce(dev);lastErr=null;break;}
       catch(e){lastErr=e;try{dev.gatt.disconnect();}catch(_){}await sleep(1200*a);}
     }
+    if(S.device!==dev){try{dev.gatt.disconnect();}catch(e){}return;} // replaced by a click on Connect meanwhile
     if(lastErr)throw lastErr;
     try{localStorage.setItem(slotKey("muse2panel.museId"),dev.id);}catch(e){}
-    S.fails=0;S.everConnected=true;S.connected=true;S.connecting=false;setStatus("on","Connected");setButtons();
+    S.autoTry=false;S.fails=0;S.everConnected=true;S.connected=true;S.connecting=false;setStatus("on","Connected");setButtons();
     // safety net: if no brain data arrives with the pulse mode on, fall back to brain-only mode
     setTimeout(()=>{if(S.connected&&!DEMO&&S.emitted===0&&S.ctrl&&!PL.fallback){PL.fallback=true;const c=S.ctrl,w=m=>c.writeValueWithoutResponse(enc(m));
       w("h").then(()=>w("p21")).then(()=>w("s")).then(()=>w("d")).catch(()=>{});toast("Switched to brain-signals-only mode (no pulse).","info",6000);}},6000);
   }catch(err){
-    S.connecting=false;S.connected=false;setButtons();console.error(err);
+    S.connecting=false;S.autoTry=false;S.connected=false;setButtons();console.error(err);
     if(err&&err.name==="NotFoundError"){setStatus("search","Press Connect");return;}
     S.fails++;setStatus("bad","Not connected");
     toast(err&&err.name==="NoBT"?err.message:HELP,"error",14000);
