@@ -51,13 +51,13 @@ export function buildWorld(T, theme, seed) {
   theme = theme || {}; const meshes = [], props = {}, lamps = [], add = (name, geo, mat) => meshes.push({ name, geo, mat });
   const W = s => T.at(s).w / 2;
   // road: lane dashes and the checkered line painted in
-  add("road", strip(T, -8, 8, 0.01, 0.01, 1.5, "#ffffff", { cols: 8, uvs: 4, paint: (s, lat) => {
+  add("road", strip(T, -8, 8, 0.01, 0.01, 0.75, "#ffffff", { cols: 8, uvs: 4, paint: (s, lat) => {
     const near = Math.min(T.wrapS(s), T.L - T.wrapS(s)); if (T.loop && near < 1.6) return ((Math.floor(lat) + Math.floor(s * 1.2)) & 1) ? "#ffffff" : "#1a1a1a";
     return Math.abs(lat) < 0.2 && Math.floor(s / 4) % 2 === 0 ? "#f2f2f2" : "#9a9aa2"; } }), "road");
   // kerbs and the off-road strip (sand on the coast theme)
   for (const side of [1, -1]) {
-    add("kerb", strip(T, side * 8, side * 8.9, 0.03, 0.06, 1, "#ffffff", { paint: s => Math.floor(s / 2) % 2 ? "#e52521" : "#f6f6f6", flip: side < 0 }), "rubber");
-    add("verge", strip(T, side * 8.9, side * 13.2, 0.0, 0.0, 2, theme.verge || "#ffffff", { uvs: 3, flip: side < 0 }), theme.vergeMat || "grass");
+    add("kerb", strip(T, side * 8, side * 8.9, 0.03, 0.06, 0.75, "#ffffff", { paint: s => Math.floor(s / 2) % 2 ? "#e52521" : "#f6f6f6", flip: side < 0 }), "rubber");
+    add("verge", strip(T, side * 8.9, side * 13.2, 0.0, 0.0, 1, theme.verge || "#ffffff", { uvs: 3, flip: side < 0 }), theme.vergeMat || "grass");
   }
   // barriers: white/blue panels; the wall-ride walls are tall and painted with chevrons
   const special = (T.walls || []);
