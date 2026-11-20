@@ -45,11 +45,12 @@ async function connectMuse(userClicked){
   S.connecting=true;S.userDisconnected=false;setButtons();
   try{
     if(DEMO){if(window.pbDropBlock){S.connecting=false;setButtons();scheduleRetry();return;}return startDemo();} // a test drop (panel/bridge.js) keeps the retry failing
-    if(!navigator.bluetooth)throw Object.assign(new Error("Bluetooth is not available in this window. Use the Open Muse Panel launcher."),{name:"NoBT"});
+    if(!pbBT())throw Object.assign(new Error("Bluetooth is not available in this window. Use the Open Muse Panel launcher."),{name:"NoBT"});
     setStatus("search","Searching");
     let dev=S.device;
     const ex=typeof pbExcludeIds==="function"?pbExcludeIds():[];  // the other player's headband is never taken (two-player shell)
-    if(!dev){try{const known=navigator.bluetooth.getDevices?await navigator.bluetooth.getDevices():[];let pref=null;try{pref=localStorage.getItem(slotKey("muse2panel.museId"));}catch(_){}
+    if(!dev&&userClicked&&window.pbPendingReq)dev=await pbRequestMuse(); // the chooser opened by the click wins
+    if(!dev){try{const bt=pbBT(),known=bt.getDevices?await bt.getDevices():[];let pref=null;try{pref=localStorage.getItem(slotKey("muse2panel.museId"));}catch(_){}
       dev=SlotStore.pickKnownMuse(known,pref,ex,SLOT);}catch(e){}}
     if(!dev){
       if(!userClicked){S.connecting=false;setButtons();setStatus("search","Press Connect once");return;}
@@ -78,10 +79,15 @@ async function connectMuse(userClicked){
   }
 }
 /* the Bluetooth chooser: from this frame (the click is here); if a frame may not open it, the same click asks the parent page (not testable here) */
+function pbBT(){if(navigator.bluetooth)return navigator.bluetooth;try{if(EMBED&&parent!==window&&parent.navigator.bluetooth)return parent.navigator.bluetooth;}catch(e){}return null;}
 async function pbRequestMuse(){
+  if(window.pbPendingReq){const p=window.pbPendingReq;window.pbPendingReq=null;return await p;}
   const opt={filters:[{namePrefix:"Muse"}],optionalServices:[SVC]};
-  let p;try{p=navigator.bluetooth.requestDevice(opt);}catch(e){if(EMBED&&(e.name==="SecurityError"||e.name==="NotAllowedError"))p=parent.navigator.bluetooth.requestDevice(opt);else throw e;}
-  try{return await p;}catch(e){if(EMBED&&e&&e.name==="SecurityError")return await parent.navigator.bluetooth.requestDevice(opt);throw e;}
+  let par=null;try{if(EMBED&&parent!==window)par=parent.navigator.bluetooth||null;}catch(e){}
+  try{return await pbBT().requestDevice(opt);}
+  catch(e){ // inside the two-player shell a frame may not be allowed to open the chooser: ask the top page (the click activation is shared with it)
+    if(!par||par===navigator.bluetooth||(e&&e.name==="NotFoundError"))throw e;
+    return await par.requestDevice(opt);}
 }
 function onDrop(){
   S.connected=false;S.connecting=false;setButtons();setBattery(null);if(S.rec)stopRec(true);
