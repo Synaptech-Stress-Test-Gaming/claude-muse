@@ -115,7 +115,7 @@ const CSS = `
 .bz-phone{position:fixed;left:24px;top:60px;bottom:24px;width:280px;max-height:620px;background:#0d0f12;border:8px solid #1d2128;border-radius:30px;z-index:6;display:none;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.7);cursor:auto}
 .bz-phone .ph{padding:10px 12px;background:#14171c;display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.1em;color:#9bb0c2;gap:6px}
 .bz-phone .ph b{color:#ff5a4d;font:700 13px "SF Mono",Menlo,monospace}.bz-phone .mc{height:5px;background:#1b2128}.bz-phone .mc i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fd6a0,#7be8ff)}
-.bz-phone .feed{flex:1;overflow:auto}.bz-phone .vid{position:relative;height:250px;overflow:hidden;border-bottom:1px solid #1d232b}
+.bz-phone .feed{flex:1;overflow:auto;scroll-snap-type:y mandatory}.bz-phone .reel{height:420px;scroll-snap-align:start;background:#000}.bz-phone .reel iframe{width:100%;height:100%;border:0;pointer-events:none}.bz-phone .vid{position:relative;height:250px;overflow:hidden;border-bottom:1px solid #1d232b}
 .bz-phone .vid .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font:600 12px/1.35 "Segoe UI",Arial}
 .bz-phone .vid .tm{position:absolute;left:0;bottom:0;height:3px;background:#fff;animation:vtm 6s linear infinite}@keyframes vtm{from{width:0}to{width:100%}}
 .bz-phone .vid .lk{position:absolute;right:8px;top:8px;font-size:11px;color:#fff;background:rgba(0,0,0,.35);border-radius:10px;padding:2px 8px}
@@ -301,7 +301,7 @@ function open(opts) {
   feed.addEventListener("scroll", () => {
     const dy = Math.abs(feed.scrollTop - lastScroll); lastScroll = feed.scrollTop;
     if (S && S.phone && S.state === "running" && !S.feedDone) S.calm = Math.min(T.calmMax, S.calm + dy / T.calmPerPx);
-    if (S && S.phone) { S.atEnd = feed.scrollTop + feed.clientHeight >= feed.scrollHeight - 12; if (S.atEnd) tryCalmMode(); }
+    if (S && S.phone) { S.feedPx += dy; if (feed.scrollTop + feed.clientHeight >= feed.scrollHeight - 600) appendReels(); }
   });
   phoneUi.querySelector("#phDown").onclick = () => togglePhone(false);
   const endEl = el("div", "bz-end", "", root);
@@ -382,7 +382,7 @@ function open(opts) {
   function build(seed) {
     level = L.makeLevel(seed); level.timeLimit = T.timeLimit; level.maxStrikes = T.maxStrikes;
     S = { remaining: level.timeLimit, strikes: 0, state: "running", solved: { wires: false, button: false, keypad: false }, cut: [false, false, false, false, false],
-      pressAt: null, pressItem: null, progress: 0, stressSm: 0, stressSum: 0, stressHi: 0, calm: 0, calmPeak: 0, phoneSec: 0, feedDone: false, atEnd: false, calmUntil: null, calmAt: null, phone: false, cloth: false, t: 0, nextGlitch: 6, glitchUntil: 0, lastSec: -1, events: [], slips: 0, drops: 0, wipes: 0, blocked: 0, blots: 0, nextSpike: 4, spikeUntil: 0, beat: 0, lastBeat: 0 };
+      pressAt: null, pressItem: null, progress: 0, stressSm: 0, stressSum: 0, stressHi: 0, calm: 0, calmPeak: 0, phoneSec: 0, feedDone: false, feedPx: 0, calmUntil: null, calmAt: null, phone: false, cloth: false, t: 0, nextGlitch: 6, glitchUntil: 0, lastSec: -1, events: [], slips: 0, drops: 0, wipes: 0, blocked: 0, blots: 0, nextSpike: 4, spikeUntil: 0, beat: 0, lastBeat: 0 };
     pdrops.forEach(d => d.e.remove()); pdrops = []; blots.forEach(b => b.e.remove()); blots = []; pAcc = 0;
     drops.forEach(d => d.e.remove()); drops = []; smudges.forEach(m => m.e.remove()); smudges = []; sweat.innerHTML = ""; spawnAcc = 0;
     items.length = 0; toggleManual(false); togglePhone(false); clothUp(); bWire.querySelectorAll('.hit').forEach(x => x.remove());
@@ -593,39 +593,16 @@ function open(opts) {
     }
     if (n) { S.wipes += n; beep(190 + Math.random() * 90, .05, "triangle", .03); emit("wipe", { patches: n }); }
   }
-  const FEED_NAMES = ["sam", "juno", "pixel_pal", "mr.toast", "k8", "bean", "moss", "lemon", "dax", "orbit", "nova", "pip"];
-  const FEED_TEXT = ["just spilled coffee on my keyboard again", "hot take: cereal is a soup", "my cat has strong opinions about my meetings", "15 reasons to drink more water (number 7 will shock you)", "does anyone else's wifi only work while standing on one leg", "rate my sandwich 9/10", "local pigeon elected mayor of the park", "the moon looks nice tonight", "found $5 in old jeans, we are so back", "why do printers hate me personally", "i have named all my houseplants and they are judging me", "unpopular opinion: socks should come in threes", "this dog wearing sunglasses is the best thing today", "tiny turtle slowly crosses road, internet cheers", "me: i will sleep early. also me at 2am: one more video"];
-  const FEED_COL = ["#e0562f", "#2f8de0", "#7a4de0", "#2fb37a", "#d6a21f", "#d9418c"];
-  const pick1 = arr => arr[Math.floor(Math.random() * arr.length)];
-  const ANIMALS = [["🐱", "cat meets a cardboard box for the first time", "va-peek"], ["🐶", "puppy hears the word 'walk'", "va-wiggle"], ["🦆", "duck parade, 12 ducklings, zero rules", "va-bounce"], ["🐹", "hamster stuffs one (1) whole carrot", "va-wiggle"], ["🐰", "bunny binky of pure joy", "va-bounce"], ["🦦", "otter holds hands with another otter", "va-spin"], ["🐼", "panda falls off a log, tries again", "va-bounce"], ["🐭", "tiny mouse eats a tiny pizza", "va-peek"]];
-  const PASTEL = ["#ffd6e0", "#d6f0ff", "#e3ffd6", "#fff3c9", "#e8dcff"];
-  const BRAIN = [["SKIBIDI", "RIZZ", "NO CAP"], ["SIGMA", "GYATT", "LOCK IN"], ["AURA +9000", "MOGGED", "BRO WHAT"], ["BRAINROT", "6 7", "CHAT IS THIS REAL"]];
-  const BRAIN_CAP = ["POV: you have 40 seconds left and you are watching this", "me explaining the plot to nobody", "this video has no plot and 4 million views", "sound on (there is no sound)"];
-  function animalCard() {
-    const [em, cap, anim] = pick1(ANIMALS), hearts = [1, 2, 3, 4].map(i => `<span class="ht" style="left:${15 + i * 18}%;bottom:${30 + (i % 2) * 12}%;animation-delay:${i * .5}s">♥</span>`).join("");
-    return `<div class="vid" style="background:linear-gradient(160deg,${pick1(PASTEL)},${pick1(PASTEL)})"><span class="lk">♥ ${(Math.random() * 90 + 10).toFixed(0)}k</span><div class="an ${anim}">${em}</div>${hearts}<div class="cap">${cap}</div><div class="tm" style="background:#ff5d8f"></div></div>`;
-  }
-  function brainCard() {
-    const w = pick1(BRAIN), emo = ["💀", "🗿", "🔥", "🤪"], words = w.map((t, i) => `<div class="w" style="animation-delay:${i * .6}s">${t}</div>`).join("");
-    const emj = [0, 1, 2].map(i => `<div class="e" style="left:${10 + i * 34}%;top:${12 + (i % 2) * 52}%;animation-duration:${.4 + i * .15}s">${pick1(emo)}</div>`).join("");
-    return `<div class="vid vb"><span class="lk">${(Math.random() * 900 + 100).toFixed(0)}k views</span>${emj}${words}<div class="cap">${pick1(BRAIN_CAP)}</div><div class="tm"></div></div>`;
-  }
-  function textPost() {
-    const nm = pick1(FEED_NAMES), c = pick1(FEED_COL);
-    return `<div class="post"><i style="background:${c}">${nm[0].toUpperCase()}</i><div><b>@${nm}</b><p>${pick1(FEED_TEXT)}</p><small>♥ ${(Math.random() * 9 + 0.2).toFixed(1)}k &nbsp; ↻ ${Math.floor(Math.random() * 900)}</small></div></div>`;
-  }
-  /* a FINITE feed: cute animals, brainrot and a few posts. Reaching the end (after watching a while) triggers calm mode, once per bomb. */
-  function buildFeed() {
-    const kinds = ["t", "a", "b", "a", "t", "b", "a", "t", "a", "b", "a", "t"], html = kinds.map(k => k === "a" ? animalCard() : k === "b" ? brainCard() : textPost()).join("");
-    feed.innerHTML = html + `<div class="endcard" id="phEnd"><b>You're all caught up</b><span id="phEndMsg">Scroll to the bottom to clear your head.</span></div>`;
-    lastScroll = 0;
-  }
+  /* ENDLESS feed of real Instagram Reels, embedded by link (public embed pages, no login or API key). The list loops, reshuffled each pass.
+     Scrolling far enough triggers calm mode, once per bomb. */
+  const REEL_IDS = ["CkPy6OgKLAF", "CLcmeqAF8f3", "CkK7rDLgSvG", "CLcrv6Oli5G", "ChT2O93qWPm"];
+  function reelCard(id) { return `<div class="reel"><iframe src="https://www.instagram.com/reel/${id}/embed/" loading="lazy" scrolling="no" title="Instagram reel"></iframe></div>`; }
+  function appendReels() { feed.insertAdjacentHTML("beforeend", REEL_IDS.slice().sort(() => Math.random() - 0.5).map(reelCard).join("")); }
+  function buildFeed() { feed.innerHTML = ""; appendReels(); appendReels(); lastScroll = 0; }
   function tryCalmMode() {
     if (!S || S.feedDone || !S.phone || S.state !== "running") return;
-    const msgEl = feed.querySelector("#phEndMsg");
-    if (S.phoneSec < T.phoneMinSec) { if (msgEl) msgEl.textContent = "Keep watching a little longer..."; return; }
+    if (S.phoneSec < T.phoneMinSec) return;
     S.feedDone = true; S.calmUntil = S.t + T.calmModeSec; S.calmAt = +S.t.toFixed(1);
-    if (msgEl) msgEl.textContent = "Mind cleared. Back to the bomb!";
     beep(523, .18, "sine", .06); setTimeout(() => beep(659, .18, "sine", .06), 160); setTimeout(() => beep(784, .35, "sine", .06), 320);
     emit("calm_mode", { seconds: T.calmModeSec });
     phoneEl.querySelector("i").innerHTML = "ALL<br>CAUGHT UP<br>(battery low)"; phoneEl.querySelector("i").style.animation = "none"; phoneEl.querySelector("i").style.filter = "grayscale(1) brightness(.6)";
@@ -633,7 +610,7 @@ function open(opts) {
   }
   function togglePhone(open) {
     if (!S) return; const was = S.phone; S.phone = !!open && S.state === "running"; phoneUi.style.display = S.phone ? "flex" : "none"; phoneEl.style.opacity = S.phone ? ".4" : "";
-    if (S.phone) { toggleManual(false); if (!feed.children.length) buildFeed(); S.atEnd = false; }
+    if (S.phone) { toggleManual(false); if (!feed.children.length) buildFeed(); }
     if (S.phone !== was) emit(S.phone ? "phone_up" : "phone_down", { calm: +S.calm.toFixed(2) });
   }
   function slipAt(x, y) { /* a press on a wet patch slides mostly downward */
@@ -715,7 +692,7 @@ function open(opts) {
     S.calmPeak = Math.max(S.calmPeak, S.calm);
     const forced = L.calmModeFactor(S.t, S.calmUntil, T), calmNow = forced === 0, s = L.effectiveStress(S.stressSm, S.calm, forced), rate = L.clockRate(s, S.strikes, T), shake = L.handShake(s, T);
     if (S.state === "running") {
-      S.t += dt; S.remaining -= dt * rate; S.stressSum += S.stressSm * dt; if (S.stressSm > 0.5) S.stressHi += dt; if (S.phone) { S.phoneSec += dt; if (S.atEnd && !S.feedDone) tryCalmMode(); }
+      S.t += dt; S.remaining -= dt * rate; S.stressSum += S.stressSm * dt; if (S.stressSm > 0.5) S.stressHi += dt; if (S.phone) { S.phoneSec += dt; if (S.feedPx >= T.feedScrollPx && !S.feedDone) tryCalmMode(); }
       const sec = Math.ceil(S.remaining);
       if (sec !== S.lastSec) { S.lastSec = sec; beep(rate > 1.3 ? 1000 : 800, .04, "square", .03); }
       if (S.remaining <= 0) { S.remaining = 0; explode("time"); }
