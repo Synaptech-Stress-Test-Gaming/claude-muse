@@ -93,7 +93,7 @@ function frame(st) {
   st.cams.forEach((c, i) => { let k = g.players[i]; if (k.eliminated) { const o = g.players.find(x => x !== k && !x.eliminated); if (o) k = o; }
     const T = g.trackOf(k); c.update(k, T.toWorld(k.s, k.lat, k.h), Math.max(dt, 1 / 240), T, st.R.decks); });
   st.R.render();
-  st.huds.forEach((h, i) => { const k = g.players[i]; h.update(g, k, { value: st.focusVal[i] }, dt, { spectating: k.eliminated ? (g.players.find(x => x !== k && !x.eliminated) ? "PLAYER " + (2 - i) : null) : null }); });
+  st.huds.forEach((h, i) => { const k = g.players[i]; h.update(g, k, { value: st.focusVal[i], mode: st.players[i] && st.players[i].meterMode ? st.players[i].meterMode() : "focus" }, dt, { spectating: k.eliminated ? (g.players.find(x => x !== k && !x.eliminated) ? "PLAYER " + (2 - i) : null) : null }); });
   // automatic quality step down (never back up during a race)
   st.watch.push(dt * 1000, now);
   if (g.state === "racing" && st.watch.over(now) && st.R.quality !== "low") { st.R.setQuality(lower(st.R.quality)); st.downshifts++; st.watch.reset(); }

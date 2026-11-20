@@ -68,6 +68,7 @@ export function createHud(parent, idx, humans, route) {
     q(".iname").textContent = it && !k.roulette ? ITEM_NAMES[it.type] + (it.n > 1 && it.n !== Infinity ? " x" + it.n : "") : "";
     q(".coins b").textContent = k.coins + (k.coins >= COIN_CAP ? " MAX" : "");
     q(".spd").textContent = Math.round(Math.abs(k.v) * 3.6) + " km/h";
+    q(".focus .lbl").textContent = (focus.mode || "focus").toUpperCase();
     const f = focus.value; q(".focus b").textContent = f == null ? "--" : Math.round(f); q(".focus .bar i").style.width = (f == null ? 0 : f) + "%"; q(".focus .mult").textContent = "x" + k.m.toFixed(2);
     q(".warn").textContent = f == null ? "No live focus reading right now: holding the last speed multiplier until the signal returns." : "";
     // race order: the five racers around you

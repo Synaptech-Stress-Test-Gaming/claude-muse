@@ -98,13 +98,15 @@ function attach(c) {
   if (c.button) { c.button.disabled = false; c.button.style.opacity = "1"; c.button.style.cursor = "pointer"; c.button.title = "Open the game menu"; c.button.addEventListener("click", open); }
 }
 
-/* Mario Kart: the humans are the players whose headband link is not idle (at least Player 1). Focus is always the New engine's. */
+/* Mario Kart: the humans are the players whose headband link is not idle (at least Player 1). Focus follows the NEW/LEGACY switch. */
 function kartPlayers(c) { const ps = (c.players && c.players.length ? c.players : [c]); const on = ps.filter(p => !p.link || p.link() !== "idle"); return on.length ? on : ps.slice(0, 1); }
 const FOCUS_OK = ["live", "held", "learning"];
+/* Mario Kart is driven by the number on each player's panel meter: New or Legacy, FOCUS, STRESS or DROWSY, whatever is selected */
 function kartNeeds(c) {
-  const ps = kartPlayers(c), bad = ps.map((p, i) => { const st = p.focusNewState ? p.focusNewState() : null; return st && FOCUS_OK.includes(st.state) ? 0 : (p.slot || i + 1); }).filter(Boolean);
-  if (ps.length < 2) return bad.length ? { ok: false, msg: "Connect the headband first." } : { ok: true, msg: "Focus is live." };
-  return bad.length ? { ok: false, msg: "Player " + bad[0] + ": connect the headband first." } : { ok: true, msg: "Both players are live." };
+  const ps = kartPlayers(c), bad = ps.map((p, i) => (p.meter ? p.meter() : p.focusNew ? p.focusNew() : null) == null ? (p.slot || i + 1) : 0).filter(Boolean);
+  const hint = c.engine === "legacy" ? "Connect the headband and press Auto Set Baselines first." : "Connect the headband first.";
+  if (ps.length < 2) return bad.length ? { ok: false, msg: hint } : { ok: true, msg: "The meter is live." };
+  return bad.length ? { ok: false, msg: "Player " + bad[0] + ": " + hint } : { ok: true, msg: "Both players are live." };
 }
 /* ---------- built-in games ---------- */
 register({
@@ -116,11 +118,12 @@ register({
       paused: c.paused || null, onClose: () => { if (c.onGameClose) c.onGameClose(); } }); }
 });
 register({
-  id: "mariokart-js", title: "Mario Kart (browser)", icon: "🏎", input: "focus", kind: "inline", scripts: ["game/mkds.js", "game/mkds-render.js"],
-  blurb: "Race on Figure-8 Circuit. Your focus score sets your kart's speed (0.5x to 1.5x).",
+  id: "mariokart-js", title: "Mario Kart", icon: "🏎", input: "focus", kind: "inline", module: "./mkw/main.mjs",
+  blurb: "24 racers in 3D. The number on your meter (focus or stress, New or Legacy) sets your speed (0.5x to 1.5x). Two connected players race in split screen.",
   needs: c => kartNeeds(c),
-  launch: c => { if (c.onGameOpen) c.onGameOpen();
-    root.MKDSUI.open({ stage: c.stage, players: kartPlayers(c), paused: c.paused || (() => false), onPause: c.onPause || (() => {}), onResume: c.onResume || (() => {}),
+  launch: (c, done, m) => { if (c.onGameOpen) c.onGameOpen();
+    const players = kartPlayers(c).map(p => Object.assign({}, p, { focusNew: () => (p.meter ? p.meter() : p.focusNew()) }));
+    m.open({ stage: c.stage, players, paused: c.paused || (() => false), onPause: c.onPause || (() => {}), onResume: c.onResume || (() => {}),
       onClose: () => { if (c.onGameClose) c.onGameClose(); } }); }
 });
 register({
