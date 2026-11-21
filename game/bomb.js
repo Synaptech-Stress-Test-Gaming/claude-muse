@@ -596,21 +596,57 @@ function open(opts) {
   }
   /* ENDLESS feed of real Instagram Reels, played as muted looping <video> files in game/reels/ (download them with tools/fetch_reels.py; keep REEL_IDS in sync).
      The list loops, reshuffled each pass. Scrolling far enough triggers calm mode, once per bomb. */
-  const REEL_IDS = ["CkPy6OgKLAF", "CLcmeqAF8f3", "CkK7rDLgSvG", "CLcrv6Oli5G", "ChT2O93qWPm"];
-  function reelCard(id) { return `<div class="reel"><video src="${REEL_BASE}${id}.mp4" muted loop playsinline preload="auto" disablepictureinpicture></video></div>`; }
+  const REEL_IDS = /*REELS:BEGIN*/[
+    "CkPy6OgKLAF", "CkK7rDLgSvG", "ChT2O93qWPm", "CLcrv6Oli5G", "CLcmeqAF8f3", "DXJFLf5jSZ0",
+    "DVdCXfIjTic", "DVUvyWHkjBw", "DVPbzgDCUxw", "C5rvtx6oApN", "C5ERcYQof8r", "C4UGb8LITf0",
+    "C31X-x5I7Ke", "DEifoNaSs4J", "DEf7XaDy271", "C8HumR-o0YN", "C8FJs1GoAol", "C8CkbQ4SC3t",
+    "C7ZXt99SzjN", "C7Wy6z-yLN-", "C8chZ1XOsy3", "C8UykBFOvQW", "C8SsS36uVGe", "C8PxWQjuTnQ",
+    "C8NhK2oOL0k", "C8KfmOvOod3", "C8ImHIJOvzx", "C7HYAimuTFn", "C7Ez1mPO2LE", "C7CorAesTWQ",
+    "C7APWnVMNjX", "C6esQD0POvr", "C6d1YljP-ZD", "C6br-LXPMzh", "C6bQkO1PsDP", "C6GqP44vm5x",
+    "C6Eg4x2P2K_", "C6EFcifPjgK", "C5_XT9QvO_i", "C58yiYov3ss", "De0H4xkyU_t", "DeyMdU1yFGC",
+    "DV99zWLko14", "C1CZMEWyApd", "C7XENdQC_Zq", "C7MuhJarRoY", "C7FKI0Hr5eR", "C68GW70ixEK",
+    "C6zC0uAioYb", "C6whWGyidLG", "C6taTweC_ME", "CaP1jfGpq8-", "CYOsATTFWLF", "CYNf8hjFkwO",
+    "CSrGPaNldKD", "CSo_uETlQYp", "CSnZ7jYF7WU", "CSmbgONlL5L", "CSk0mnylkdt", "CSkAbVuFztB",
+    "Dem7CrXx6kF", "DbTrH56sS7L", "DaQWfGJhacF", "DaLPuhjBKCs", "DaJrYJGRiis", "DZ8h64mRoBq",
+    "DRp9IyugU8i", "CyHSmw_MHR3", "CxYwccaM4qM", "CnGSKYfBYfb", "Cpsr7MsDqu_", "DPYOnkyEeH-",
+    "CC66SBJJwEG", "CC64bZDp-tN", "COlJKokBZF5", "DFjjc_JpKpK", "Df7XiANRXb1", "DG8OB07uZo5",
+    "C1mqSRzs1Q6", "C2kfHg5Mvmb", "Cqu2ar7JsP1", "DNsQOhd2idw", "DNS8aQHoLxZ", "DNQE7UgNLxQ",
+    "DM5hRj_N4AS", "DMS_NSktcX4", "DLDCMjINcN0", "DKmX36pNK4g", "DKcNUuQosXS", "DKNSWMAtYPf",
+    "DG50cyuRSn3", "Df-rdj8Bmgn", "DIoqq8goJNM", "DIRZQZvoTwo", "DZP2tgwoSqb", "DYS4k1kIsWG",
+    "DXg1G4wiD_t", "DXUk6wJCJot", "De8ceupzOEX", "De8XaM9TGg9", "De3PTWPz1rY", "De3Mt1xz3Td",
+    "DelLGFeTtMl", "DeitOOZznQS", "DeigeFATMC6", "DedU7nqzkOj", "CpdxxPzgD46", "Co8FwjjgCLg"
+  ]/*REELS:END*/;   // rewritten by tools/fetch_reels.py from tools/reel_ids.txt
+  function reelCard(id) { return `<div class="reel"><video src="${REEL_BASE}${id}.mp4" muted loop playsinline preload="metadata" disablepictureinpicture></video></div>`; }
+  function shuffled(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }   // Fisher-Yates: unbiased
+  let reelQueue = [], reelLast = null, reelPrevOpening = "";   // reelQueue pops from its end; one shuffled pass airs every reel once
+  try { reelPrevOpening = localStorage.getItem("bombReelOpening") || ""; } catch (e) {}
+  function nextReelId() {
+    if (!reelQueue.length) { reelQueue = shuffled(REEL_IDS); if (reelQueue.length > 1 && reelQueue[reelQueue.length - 1] === reelLast) reelQueue.unshift(reelQueue.pop()); }   // no reel twice in a row across passes
+    return (reelLast = reelQueue.pop());
+  }
+  /* every game gets its own fresh order (never seeded, even with ?seed=). The opening 8 reels, and the very first one, never match the previous game's, even across page reloads. */
+  function newPlayOrder() {
+    let q, opening, tries = 0;
+    do { q = shuffled(REEL_IDS); opening = q.slice(-8).reverse().join(","); }
+    while ((opening === reelPrevOpening || opening.split(",")[0] === reelPrevOpening.split(",")[0]) && ++tries < 50);
+    reelQueue = q; reelLast = null; reelPrevOpening = opening;
+    try { localStorage.setItem("bombReelOpening", opening); } catch (e) {}
+  }
+  function randomStart(v) { if (!v.dataset.s && v.duration > 4) { v.dataset.s = "1"; v.currentTime = Math.random() * (v.duration - 2); } }   // a reel's first play starts at a random moment, so the same reel never looks the same twice
   /* only a reel showing more than half of itself plays; if two qualify the more visible one wins; the rest pause */
   const reelSeen = new Map();
   const reelObs = new IntersectionObserver(entries => {
     for (const e of entries) reelSeen.set(e.target, e.intersectionRatio);
     let best = null, bestRatio = 0.5;
     for (const [v, r] of reelSeen) if (r > bestRatio) { best = v; bestRatio = r; }
-    for (const v of reelSeen.keys()) { if (v === best) { if (v.paused) v.play().catch(() => {}); } else if (!v.paused) v.pause(); }
+    for (const v of reelSeen.keys()) { if (v === best) { if (v.paused) { randomStart(v); v.play().catch(() => {}); } } else if (!v.paused) v.pause(); }
   }, { root: feed, threshold: [0, 0.25, 0.5, 0.75, 1] });
-  function appendReels() {
-    feed.insertAdjacentHTML("beforeend", REEL_IDS.slice().sort(() => Math.random() - 0.5).map(reelCard).join(""));
+  function appendReels(n) {   // a small batch at a time: with ~100 reels in circulation only a few <video> elements exist at once
+    let html = ""; for (let i = 0; i < (n || 5); i++) html += reelCard(nextReelId());
+    feed.insertAdjacentHTML("beforeend", html);
     feed.querySelectorAll("video:not([data-o])").forEach(v => { v.dataset.o = "1"; reelObs.observe(v); });
   }
-  function buildFeed() { reelObs.disconnect(); reelSeen.clear(); feed.innerHTML = ""; appendReels(); appendReels(); lastScroll = 0; }
+  function buildFeed() { reelObs.disconnect(); reelSeen.clear(); feed.innerHTML = ""; newPlayOrder(); appendReels(8); lastScroll = 0; }
   function tryCalmMode() {
     if (!S || S.feedDone || !S.phone || S.state !== "running") return;
     if (S.phoneSec < T.phoneMinSec) return;
