@@ -632,21 +632,33 @@ function open(opts) {
     reelQueue = q; reelLast = null; reelPrevOpening = opening;
     try { localStorage.setItem("bombReelOpening", opening); } catch (e) {}
   }
-  function randomStart(v) { if (!v.dataset.s && v.duration > 4) { v.dataset.s = "1"; v.currentTime = Math.random() * (v.duration - 2); } }   // a reel's first play starts at a random moment, so the same reel never looks the same twice
-  /* only a reel showing more than half of itself plays; if two qualify the more visible one wins; the rest pause */
+  function randomStart(v) {   // a reel's first play starts at a random moment, so the same reel never looks the same twice
+    if (v.dataset.s) return;
+    if (!(v.duration > 4)) { if (!v.dataset.w) { v.dataset.w = "1"; v.addEventListener("loadedmetadata", () => randomStart(v), { once: true }); } return; }   // metadata not loaded yet: seek as soon as it is
+    v.dataset.s = "1"; v.currentTime = Math.random() * (v.duration - 2);
+  }
+  /* only a reel showing more than half of itself plays; if two qualify the more visible one wins; the rest pause.
+     "Half of itself" is measured against the smaller of the reel and the feed window, so a short window can still play a reel. */
   const reelSeen = new Map();
+  let reelBest = null;   // the reel that should be playing right now
+  function tryPlay(v) { randomStart(v); const p = v.play(); if (p && p.catch) p.catch(() => {}); }   // if the browser refuses, the retries below pick it up
   const reelObs = new IntersectionObserver(entries => {
-    for (const e of entries) reelSeen.set(e.target, e.intersectionRatio);
+    for (const e of entries) {
+      const tall = Math.min(e.boundingClientRect.height, e.rootBounds ? e.rootBounds.height : Infinity) || 1;
+      reelSeen.set(e.target, Math.min(1, e.intersectionRect.height / tall));
+    }
     let best = null, bestRatio = 0.5;
     for (const [v, r] of reelSeen) if (r > bestRatio) { best = v; bestRatio = r; }
-    for (const v of reelSeen.keys()) { if (v === best) { if (v.paused) { randomStart(v); v.play().catch(() => {}); } } else if (!v.paused) v.pause(); }
-  }, { root: feed, threshold: [0, 0.25, 0.5, 0.75, 1] });
+    reelBest = best;
+    for (const v of reelSeen.keys()) { if (v === best) { if (v.paused) tryPlay(v); } else if (!v.paused) v.pause(); }
+  }, { root: feed, threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] });
+  ["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, () => { if (reelBest && reelBest.paused && S && S.phone) tryPlay(reelBest); }, true));   // autoplay blocked? the next tap or key starts it
   function appendReels(n) {   // a small batch at a time: with ~100 reels in circulation only a few <video> elements exist at once
     let html = ""; for (let i = 0; i < (n || 5); i++) html += reelCard(nextReelId());
     feed.insertAdjacentHTML("beforeend", html);
-    feed.querySelectorAll("video:not([data-o])").forEach(v => { v.dataset.o = "1"; reelObs.observe(v); });
+    feed.querySelectorAll("video:not([data-o])").forEach(v => { v.dataset.o = "1"; v.addEventListener("canplay", () => { if (v === reelBest && v.paused) tryPlay(v); }); reelObs.observe(v); });
   }
-  function buildFeed() { reelObs.disconnect(); reelSeen.clear(); feed.innerHTML = ""; newPlayOrder(); appendReels(8); lastScroll = 0; }
+  function buildFeed() { reelObs.disconnect(); reelSeen.clear(); reelBest = null; feed.innerHTML = ""; newPlayOrder(); appendReels(8); lastScroll = 0; }
   function tryCalmMode() {
     if (!S || S.feedDone || !S.phone || S.state !== "running") return;
     if (S.phoneSec < T.phoneMinSec) return;
