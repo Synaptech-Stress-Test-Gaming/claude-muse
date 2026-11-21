@@ -52,3 +52,6 @@ Events are also fired on `window` as `bomb:event` (`detail = {type, data}`). The
 `bomb-logic.js` rules, level generation, stress mapping (no DOM) · `bomb.js` view and input ·
 `bomb.html` standalone page · `bomb.test.js` rule tests (`node game/bomb.test.js`, or open `game/bomb-test.html`).
 The Mario Kart files are still in the repo but the panel no longer loads them.
+
+## The phone feed (reels)
+The phone plays an endless, looping feed of real Instagram Reels as muted `<video>` files in `game/reels/` (run `python tools/fetch_reels.py` to download them; the reel IDs live in `REEL_IDS` in `bomb.js` and in the tool). Only the reel showing more than half of itself plays, one at a time. Scrolling about 6000 px (`feedScrollPx`) after at least `phoneMinSec` seconds on the phone triggers calm mode, once per bomb. The videos are other people's content: keep them local and do not publish them.

@@ -10,6 +10,7 @@
 "use strict";
 (function (root) {
 const L = root.BombLogic;
+const REEL_BASE = (typeof document !== "undefined" && document.currentScript && document.currentScript.src) ? new URL("reels/", document.currentScript.src).href : "game/reels/";   // reel videos sit next to this script
 let ui = null;
 
 const CSS = `
@@ -115,7 +116,7 @@ const CSS = `
 .bz-phone{position:fixed;left:24px;top:60px;bottom:24px;width:280px;max-height:620px;background:#0d0f12;border:8px solid #1d2128;border-radius:30px;z-index:6;display:none;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.7);cursor:auto}
 .bz-phone .ph{padding:10px 12px;background:#14171c;display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.1em;color:#9bb0c2;gap:6px}
 .bz-phone .ph b{color:#ff5a4d;font:700 13px "SF Mono",Menlo,monospace}.bz-phone .mc{height:5px;background:#1b2128}.bz-phone .mc i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fd6a0,#7be8ff)}
-.bz-phone .feed{flex:1;overflow:auto;scroll-snap-type:y mandatory}.bz-phone .reel{height:420px;scroll-snap-align:start;background:#000}.bz-phone .reel iframe{width:100%;height:100%;border:0;pointer-events:none}.bz-phone .vid{position:relative;height:250px;overflow:hidden;border-bottom:1px solid #1d232b}
+.bz-phone .feed{flex:1;overflow:auto;scroll-snap-type:y mandatory}.bz-phone .reel{height:420px;scroll-snap-align:start;background:#000}.bz-phone .reel video{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}.bz-phone .vid{position:relative;height:250px;overflow:hidden;border-bottom:1px solid #1d232b}
 .bz-phone .vid .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font:600 12px/1.35 "Segoe UI",Arial}
 .bz-phone .vid .tm{position:absolute;left:0;bottom:0;height:3px;background:#fff;animation:vtm 6s linear infinite}@keyframes vtm{from{width:0}to{width:100%}}
 .bz-phone .vid .lk{position:absolute;right:8px;top:8px;font-size:11px;color:#fff;background:rgba(0,0,0,.35);border-radius:10px;padding:2px 8px}
@@ -593,12 +594,23 @@ function open(opts) {
     }
     if (n) { S.wipes += n; beep(190 + Math.random() * 90, .05, "triangle", .03); emit("wipe", { patches: n }); }
   }
-  /* ENDLESS feed of real Instagram Reels, embedded by link (public embed pages, no login or API key). The list loops, reshuffled each pass.
-     Scrolling far enough triggers calm mode, once per bomb. */
+  /* ENDLESS feed of real Instagram Reels, played as muted looping <video> files in game/reels/ (download them with tools/fetch_reels.py; keep REEL_IDS in sync).
+     The list loops, reshuffled each pass. Scrolling far enough triggers calm mode, once per bomb. */
   const REEL_IDS = ["CkPy6OgKLAF", "CLcmeqAF8f3", "CkK7rDLgSvG", "CLcrv6Oli5G", "ChT2O93qWPm"];
-  function reelCard(id) { return `<div class="reel"><iframe src="https://www.instagram.com/reel/${id}/embed/" loading="lazy" scrolling="no" title="Instagram reel"></iframe></div>`; }
-  function appendReels() { feed.insertAdjacentHTML("beforeend", REEL_IDS.slice().sort(() => Math.random() - 0.5).map(reelCard).join("")); }
-  function buildFeed() { feed.innerHTML = ""; appendReels(); appendReels(); lastScroll = 0; }
+  function reelCard(id) { return `<div class="reel"><video src="${REEL_BASE}${id}.mp4" muted loop playsinline preload="auto" disablepictureinpicture></video></div>`; }
+  /* only a reel showing more than half of itself plays; if two qualify the more visible one wins; the rest pause */
+  const reelSeen = new Map();
+  const reelObs = new IntersectionObserver(entries => {
+    for (const e of entries) reelSeen.set(e.target, e.intersectionRatio);
+    let best = null, bestRatio = 0.5;
+    for (const [v, r] of reelSeen) if (r > bestRatio) { best = v; bestRatio = r; }
+    for (const v of reelSeen.keys()) { if (v === best) { if (v.paused) v.play().catch(() => {}); } else if (!v.paused) v.pause(); }
+  }, { root: feed, threshold: [0, 0.25, 0.5, 0.75, 1] });
+  function appendReels() {
+    feed.insertAdjacentHTML("beforeend", REEL_IDS.slice().sort(() => Math.random() - 0.5).map(reelCard).join(""));
+    feed.querySelectorAll("video:not([data-o])").forEach(v => { v.dataset.o = "1"; reelObs.observe(v); });
+  }
+  function buildFeed() { reelObs.disconnect(); reelSeen.clear(); feed.innerHTML = ""; appendReels(); appendReels(); lastScroll = 0; }
   function tryCalmMode() {
     if (!S || S.feedDone || !S.phone || S.state !== "running") return;
     if (S.phoneSec < T.phoneMinSec) return;
