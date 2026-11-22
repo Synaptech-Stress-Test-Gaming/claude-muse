@@ -1,5 +1,7 @@
 # Bomb defusal game (prototype)
 
+**Version J-2.0**: the phone is now an endless scrolling feed of real reels (see "The phone feed (reels)" below and [../CHANGELOG.md](../CHANGELOG.md)).
+
 One-level bomb defusal game in the browser, with a hand-drawn look inspired by cooperative bomb-defusal games.
 All art is drawn in code. Open it from the panel with the red **B** button, or on its own: `game/bomb.html`.
 

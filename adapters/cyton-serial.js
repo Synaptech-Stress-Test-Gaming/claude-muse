@@ -253,9 +253,15 @@
       await write("s"); await sleep(o.settleMs); S.text = "";
       msg({ type: "hello", proto: 1, helper: "browser (Web Serial)", version: "1.0", simulated: false });
       status("connecting", "Waking the board…");
-      const v = await command("v", o.replyMs.v);
+      /* the first "v" after opening often gets no answer while the dongle's radio link forms: try a few times, stopping the stream between tries */
+      let v = "";
+      for (let t = 0; t < (o.vTries || 3) && !S.stopped; t++) {
+        v = await command("v", o.replyMs.v);
+        if (v && !/failed to poll host/i.test(v) && /\$\$\$/.test(v)) break;
+        if (t + 1 < (o.vTries || 3)) { status("connecting", "Waking the board… (try " + (t + 2) + ")"); await write("s"); await sleep(400); }
+      }
       if (S.stopped) return false;
-      if (!v || /failed to poll host/i.test(v) || !/\$\$\$/.test(v)) { fail("down", TEXT.noBoard, null); return false; }
+      if (!v || /failed to poll host/i.test(v) || !/\$\$\$/.test(v)) { fail("down", TEXT.noBoard + (v ? " The dongle said: " + JSON.stringify(v.slice(0, 80)) : " The dongle sent nothing back."), null); return false; }
       S.daisy = /daisy/i.test(v); S.chans = S.daisy ? 16 : 8; S.fs = S.daisy ? 125 : 250; S.step = S.daisy ? 2 : 1;
       S.frameN = Math.max(1, Math.round(S.fs * o.frameMs / 1000));
       S.ring = Array.from({ length: 16 }, () => new Float32Array(Math.round(S.fs * 10))); S.ringPos = 0; S.ringN = 0;

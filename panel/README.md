@@ -1,5 +1,7 @@
 # panel/: the control panel, split by category
 
+**Version J-2.0** (see [../CHANGELOG.md](../CHANGELOG.md))
+
 `muse-panel.html` is now only the page markup (the stage and its elements) and the list of script tags. Everything else lives here, one file per
 category, so people can change their category without touching the others. All files are classic scripts that share one global scope; the load
 order is set in `muse-panel.html` and matters.

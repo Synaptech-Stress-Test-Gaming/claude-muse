@@ -1,5 +1,7 @@
 # claude-muse: Muse 2 / OpenBCI Cyton Control Panel
 
+**Version J-2.0** (adds the endless scrolling reel feed to the bomb game; see [CHANGELOG.md](CHANGELOG.md))
+
 A single-page control panel for two EEG headsets: the **Muse 2** headband (Bluetooth, straight from the browser) and the **OpenBCI Cyton + Daisy** (16 channels, Ultracortex Mark IV, through a small local Python helper). It shows the live signals, turns them into **FOCUS**, **STRESS** and (Cyton) **DROWSY** scores plus two hands-free **buttons** (double blink, jaw-clench tap), and sends them to games on the same computer. No accounts; nothing leaves your computer.
 
 Two engines run side by side and a switch picks which one is shown:
