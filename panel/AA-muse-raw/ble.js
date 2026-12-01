@@ -1,4 +1,4 @@
-/* panel/ble.js
+/* panel/AA-muse-raw/ble.js
    Getting data in: Muse 2 Bluetooth (Web Bluetooth) connect/retry/disconnect, battery, and the simulated headband used by ?demo=1.
    Classic script: shares the page's global scope with the other panel/*.js files (load order is set in muse-panel.html).
    Uses: core.js, dsp.js, ui.js */

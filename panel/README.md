@@ -1,5 +1,16 @@
 # panel/: the control panel, split by category
 
+## Start here: `AA-muse-raw/` connects to the Muse 2 and gives the direct signals
+
+| File | Category | What is in it | Who typically edits |
+|---|---|---|---|
+| `AA-muse-raw/ble.js` | **data in** | Muse Bluetooth connect/retry, battery, simulated headband (`?demo=1`) | hardware |
+| `AA-muse-raw/dsp.js` | **signal path** | packet alignment, offset removal, band filtering, contact quality (**blink / head-movement filter goes here**) | signal |
+
+These two are the raw path: Bluetooth packets from the headband in, aligned and filtered samples out. Everything else below reads from them.
+
+## Everything else
+
 `muse-panel.html` is now only the page markup (the stage and its elements) and the list of script tags. Everything else lives here, one file per
 category, so people can change their category without touching the others. All files are classic scripts that share one global scope; the load
 order is set in `muse-panel.html` and matters.
@@ -11,8 +22,6 @@ order is set in `muse-panel.html` and matters.
 | `core.js` | shared | constants, `S` (shared state), `?demo=1`, band filters | rarely |
 | `pulse.js` | signal | heart-rate estimate from the pulse sensor | signal |
 | `motion.js` | signal | accelerometer/gyro motion gate: pauses focus while the head moves (test: `node panel/motion.test.js`) | signal |
-| `dsp.js` | **signal path** | packet alignment, offset removal, band filtering, contact quality (**blink / head-movement filter goes here**) | signal |
-| `ble.js` | **data in** | Muse Bluetooth connect/retry, battery, simulated headband (`?demo=1`) | hardware |
 | `focus.js` | **focus meter** | focus score, baselines, floating meter | focus |
 | `recording.js` | **recording** | record, report, CSV | recording |
 | `gamelink.js` | **games** | hands live signals to the game menu; feeds external games | games |
@@ -25,13 +34,13 @@ order is set in `muse-panel.html` and matters.
 
 Not in this folder (already separate): `../stress.js` (stress meter), `../game/*` (games and the game menu), `../focus/*` (Legacy / Corrected / Gate-only focus scores, the CAL calibration and the extra recording columns; see `../focus/README.md`).
 
-Load order: `game/bomb-logic.js`, `game/bomb.js`, `game/menu.js`, then `core, pulse, motion, ui, dsp, ble, focus`, `focus/focus-switch.js`, `recording, gamelink, main`, `arousal.js`, `stress.js`, `stress-link.js`, then the new engine (`engine/*.js` in pipeline order, `adapters/*.js`) and `engine-rec, engine-ui, engine-link, validation`. The four tap lines in `dsp.js`, `pulse.js` and `motion.js` test `typeof` at call time, so the engine loading last is fine.
+Load order: `game/bomb-logic.js`, `game/bomb.js`, `game/menu.js`, then `core, pulse, motion, ui, AA-muse-raw/dsp, AA-muse-raw/ble, focus`, `focus/focus-switch.js`, `recording, gamelink, main`, `arousal.js`, `stress.js`, `stress-link.js`, then the new engine (`engine/*.js` in pipeline order, `adapters/*.js`) and `engine-rec, engine-ui, engine-link, validation`. The four tap lines in `dsp.js`, `pulse.js` and `motion.js` test `typeof` at call time, so the engine loading last is fine.
 
 Legacy and New run side by side: the Legacy maths here is unchanged (focus loop in `gamelink.js`, `pctOf` in `focus.js`); the NEW/LEGACY switch only picks which number is shown and sent. In Cyton mode the 1 s interval in `dsp.js` does not paint the Muse-only places (sensor tiles, rates, heart rate, motion line); `engine-ui.js` fills them.
 
 ## Where the old `muse-panel.html` sections went
-constants + state -> `core.js` · pulse (heart rate) -> `pulse.js` · build UI on the stage + drawing -> `ui.js` · stream handling -> `dsp.js` ·
-Muse protocol + simulated headband -> `ble.js` · recording -> `recording.js` · focus + floating focus meter -> `focus.js` ·
+constants + state -> `core.js` · pulse (heart rate) -> `pulse.js` · build UI on the stage + drawing -> `ui.js` · stream handling -> `AA-muse-raw/dsp.js` ·
+Muse protocol + simulated headband -> `AA-muse-raw/ble.js` · recording -> `recording.js` · focus + floating focus meter -> `focus.js` ·
 game menu + game link -> `gamelink.js` · wiring -> `main.js` · the stress-meter script at the bottom -> `stress-link.js` · `<style>` -> `ui.css`.
 The code itself was moved, not rewritten (no behaviour change). If you have unmerged changes to the old single file, move each changed block into the file above.
 

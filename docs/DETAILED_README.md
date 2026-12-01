@@ -49,7 +49,7 @@ window and per-sample threshold is derived from fs; analysis bands end at or bel
   ppg: {fs: 64, t0, data /* NaN = missing */} | null, ecg: {fs, data, channel} | null, contact: [Muse S.pct] | null,
   aux: { ppgHr, flags: {impedance, simulated} } }
 ```
-Adapters: `adapters/muse.js` (from one tap line each in `panel/dsp.js`, `pulse.js`, `motion.js`), `adapters/cyton.js` (WebSocket client to
+Adapters: `adapters/muse.js` (from one tap line each in `panel/AA-muse-raw/dsp.js`, `panel/pulse.js`, `motion.js`), `adapters/cyton.js` (WebSocket client to
 `tools/cyton_helper.py`, binary protocol in `tools/README.md`), `adapters/cyton-sim.js` (in-browser simulator).
 
 ## A4. Output object (one per hop; `window.EngineOut` in the page)
@@ -287,5 +287,5 @@ needs focus baselines), **Mario Kart (Python)** and **Animal Stacker** (external
 ### 11. Panel split (2026-11-09)
 `muse-panel.html` was split into `panel/*.js` + `panel/ui.css` by category (UI, signal path, Bluetooth, focus meter, recording, games, stress link): see `panel/README.md`
 for the table and the mapping from the old single file. Code was moved, not rewritten. The "edits to `muse-panel.html`" in section 8 now live in
-`panel/gamelink.js` (game menu hookup), `panel/ble.js` (`demoGamma`) and `panel/stress-link.js` (stress glue). The game button is now a small "Games" button
+`panel/gamelink.js` (game menu hookup), `panel/AA-muse-raw/ble.js` (`demoGamma`) and `panel/stress-link.js` (stress glue). The game button is now a small "Games" button
 in the right-hand button column (same style as Band view / Raw view / Float focus / Fullscreen).

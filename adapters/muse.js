@@ -1,6 +1,6 @@
 /* adapters/muse.js
    Turns the panel's Muse buffers into engine frames (engine/frame.js format).
-   Fed by the tap lines in panel/dsp.js (emit), panel/pulse.js (onPpg), panel/motion.js (onMotion) through panel/engine-link.js.
+   Fed by the tap lines in panel/AA-muse-raw/dsp.js (emit), panel/pulse.js (onPpg), panel/motion.js (onMotion) through panel/engine-link.js.
    The panel's own maths is not touched: this only copies values out.
    - EEG: ys from emit() (offset-removed uV). sampleIndex = idx - idx0. The first 2 s after a reset are skipped (the panel's offset filter is settling).
      A jump of the aligned index by more than 1 becomes a gap of (jump - 1) samples; nothing is filled. 12 samples per frame (about 47 ms).

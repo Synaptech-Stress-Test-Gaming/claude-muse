@@ -1,4 +1,4 @@
-/* panel/dsp.js
+/* panel/AA-muse-raw/dsp.js
    Signal path: packet alignment (no interpolation), offset removal, band filtering, sensor contact quality, 1 s status refresh. Julian: put the blink / head-movement filter here (see emit()).
    Classic script: shares the page's global scope with the other panel/*.js files (load order is set in muse-panel.html).
    Uses: core.js, pulse.js, ui.js */
