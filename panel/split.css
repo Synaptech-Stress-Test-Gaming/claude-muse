@@ -1,0 +1,89 @@
+/* panel/split.css
+   1) Chrome added by panel/bridge.js (player badge, "+ Add second Muse", "Remove Muse 2").
+   2) Embed-mode hides (the shell owns Games, Fullscreen, the Look switch and Float focus when two players share the window).
+   3) The PORTRAIT arrangement of the Clean panel: one half of the two-player split, a 900 x 970 logical stage (panel/ui.js fit()).
+      Regions, top to bottom: A status (badge, pill, device switch, Remove) | B battery, sensors | C the five band rows |
+      D session, heart rate, views + engine card | E focus card, meter, profile | F the four big buttons. No font below 11 px. */
+
+/* ---------- 1) bridge chrome ---------- */
+#pbBadge,#btnRemoveP2{display:none}
+html:not([data-look="clean"]) #btnAddP2{display:none}
+[data-look="clean"] #gViews #btnAddP2{grid-column:1/3;font-size:11px}
+[data-look="clean"] #btnAddP2 svg{width:20px;height:20px}
+[data-look="clean"][data-split="1"] #pbBadge{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--pc);color:#fff;font:700 17px/1 var(--font-clean);letter-spacing:.02em;box-shadow:0 0 0 3px #fff,0 0 0 4px var(--pc)}
+[data-look="clean"][data-split="1"][data-slot="2"] #btnRemoveP2{display:flex}
+
+/* ---------- 2) embed hides ---------- */
+[data-split="1"] #cBrand,[data-split="1"] #cUW,[data-split="1"] #lookSw,[data-split="1"] #btnFull,[data-split="1"] #btnMario,[data-split="1"] #btnFloat,[data-split="1"] #btnAddP2{display:none!important}
+[data-embed="1"][data-slot="2"] #gameLink{display:none!important}
+
+/* ---------- 3) portrait arrangement ---------- */
+[data-look="clean"][data-arr="portrait"] #stage{padding:16px 18px 16px;
+  grid-template-columns:150px 64px minmax(0,1fr) 160px 112px;
+  grid-template-rows:52px 48px repeat(5,minmax(0,1fr)) 128px 116px 80px;gap:8px 10px}
+[data-look="clean"][data-arr="portrait"] #cCard{left:6px;top:6px;right:6px;bottom:6px;border-radius:14px}
+[data-look="clean"][data-arr="portrait"] #cCard::before{display:none}
+/* A */
+[data-look="clean"][data-arr="portrait"] #pbBadge{grid-row:1;grid-column:1;align-self:center;justify-self:start;position:static}
+[data-look="clean"][data-arr="portrait"] #gPill{grid-row:1;grid-column:1/4;align-self:center;justify-self:start;margin:0 0 0 58px;min-width:0;padding:6px 14px}
+[data-look="clean"][data-arr="portrait"]:not([data-split="1"]) #gPill{margin-left:0}
+[data-look="clean"][data-arr="portrait"] #devSel{position:static;grid-row:1;grid-column:4;align-self:center;width:auto;height:30px}
+[data-look="clean"][data-arr="portrait"] #btnRemoveP2{grid-row:1;grid-column:5;align-self:center;height:34px;width:auto!important;justify-content:center;font-size:11px;letter-spacing:.04em;padding:0 4px}
+/* B */
+[data-look="clean"][data-arr="portrait"] #gBat{grid-row:2;grid-column:1/3;align-self:center;justify-self:start;margin:0}
+[data-look="clean"][data-arr="portrait"] #gSens{grid-row:2;grid-column:3/6;align-self:center;justify-self:end;margin:0}
+[data-look="clean"][data-arr="portrait"] .sensor{height:44px}
+/* C */
+[data-look="clean"][data-arr="portrait"] .row0{grid-row:3}[data-look="clean"][data-arr="portrait"] .row1{grid-row:4}[data-look="clean"][data-arr="portrait"] .row2{grid-row:5}
+[data-look="clean"][data-arr="portrait"] .row3{grid-row:6}[data-look="clean"][data-arr="portrait"] .row4{grid-row:7}
+[data-look="clean"][data-arr="portrait"] .rowbg{grid-column:1/6}
+[data-look="clean"][data-arr="portrait"] .blab{grid-column:1;margin:10px 0 0 18px}
+[data-look="clean"][data-arr="portrait"] .blab b{font-size:14px}
+[data-look="clean"][data-arr="portrait"] .rd{grid-column:1;margin:0 0 9px 18px}
+[data-look="clean"][data-arr="portrait"] canvas.wave.row0,[data-look="clean"][data-arr="portrait"] canvas.wave.row1,[data-look="clean"][data-arr="portrait"] canvas.wave.row2,
+[data-look="clean"][data-arr="portrait"] canvas.wave.row3,[data-look="clean"][data-arr="portrait"] canvas.wave.row4{grid-column:2/4;height:calc(100% - 12px)!important}
+[data-look="clean"][data-arr="portrait"] .sliderbox{grid-column:4;margin:0 4px}
+[data-look="clean"][data-arr="portrait"] .mute{grid-column:5;height:40px;margin-right:8px}
+/* D */
+[data-look="clean"][data-arr="portrait"] #gSess{grid-row:8;grid-column:1/3;padding:10px 12px}
+[data-look="clean"][data-arr="portrait"] #sessIn{display:grid!important;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto auto 1fr;column-gap:12px;row-gap:0}
+[data-look="clean"][data-arr="portrait"] #sessIn .pv{margin-bottom:4px;font-size:19px}
+[data-look="clean"][data-arr="portrait"] #sessIn .legend{grid-column:2;grid-row:1/6;margin:0!important}
+[data-look="clean"][data-arr="portrait"] #sessIn .legend .li b{display:none}
+[data-look="clean"][data-arr="portrait"] #sessM{grid-column:1/3}
+[data-look="clean"][data-arr="portrait"] #gHr{grid-row:8;grid-column:3;padding:8px 12px}
+[data-look="clean"][data-arr="portrait"] #hrIn{grid-template-rows:auto auto 22px auto auto;row-gap:4px}
+[data-look="clean"][data-arr="portrait"] #hrNum{font-size:26px}
+[data-look="clean"][data-arr="portrait"] canvas.hrcv{height:22px!important}
+[data-look="clean"][data-arr="portrait"] #gViews{grid-row:8;grid-column:4/6;align-content:start;gap:6px;grid-template-rows:38px 1fr}
+[data-look="clean"][data-arr="portrait"] #gViews .oct{height:38px}
+[data-look="clean"][data-arr="portrait"] #engCard{position:static!important;grid-row:8;grid-column:4/6;align-self:end;width:auto!important;margin:0;z-index:2}
+[data-look="clean"][data-arr="portrait"] #engCard:not(.min){max-height:none;position:absolute;right:18px;bottom:100px;width:330px}
+/* E */
+[data-look="clean"][data-arr="portrait"] #gFocus{grid-row:9;grid-column:1/3;padding:0 12px}
+[data-look="clean"][data-arr="portrait"] .fname{font-size:17px}
+[data-look="clean"][data-arr="portrait"] #gFocus #engSw{right:10px;top:8px}
+[data-look="clean"][data-arr="portrait"] #gFocus #gameLink{display:none!important}
+[data-look="clean"][data-arr="portrait"] #gMeter{grid-row:9;grid-column:3;padding:8px 12px;gap:10px}
+[data-look="clean"][data-arr="portrait"] #gCal{grid-row:9;grid-column:4/6}
+/* F */
+[data-look="clean"][data-arr="portrait"] #gBtns{grid-row:10;grid-column:1/6;gap:10px}
+[data-look="clean"][data-arr="portrait"] #gBtns .oct{font-size:13px;letter-spacing:.06em}
+[data-look="clean"][data-arr="portrait"] #gBtns .oct svg{width:24px!important;height:24px!important}
+/* overlays: the raw view and the report cover region C */
+[data-look="clean"][data-arr="portrait"] #rawov{left:18px;right:18px;top:142px;bottom:340px;z-index:6}
+[data-look="clean"][data-arr="portrait"] #rawov .rawrow{width:1118px!important;transform:scale(.76);transform-origin:0 0}
+[data-look="clean"][data-arr="portrait"] #report{left:18px;right:18px;top:142px}
+/* minimum font size 11 px */
+[data-look="clean"][data-arr="portrait"] .sensor .sl,[data-look="clean"][data-arr="portrait"] .blbl,[data-look="clean"][data-arr="portrait"] .ptitle,[data-look="clean"][data-arr="portrait"] .pk,
+[data-look="clean"][data-arr="portrait"] .hrname,[data-look="clean"][data-arr="portrait"] #hrState,[data-look="clean"][data-arr="portrait"] #hrBpm,[data-look="clean"][data-arr="portrait"] #hrStat,
+[data-look="clean"][data-arr="portrait"] .sliderbox .sn,[data-look="clean"][data-arr="portrait"] #devSel button,[data-look="clean"][data-arr="portrait"] #engSw button,
+[data-look="clean"][data-arr="portrait"] #fmode button,[data-look="clean"][data-arr="portrait"] #fnote,[data-look="clean"][data-arr="portrait"] .legend,
+[data-look="clean"][data-arr="portrait"] .legend *,[data-look="clean"][data-arr="portrait"] #engProf,[data-look="clean"][data-arr="portrait"] #engProf *,[data-look="clean"][data-arr="portrait"] #engCard,
+[data-look="clean"][data-arr="portrait"] #engCard *,[data-look="clean"][data-arr="portrait"] #gViews .oct,[data-look="clean"][data-arr="portrait"] #cySens .cyt,[data-look="clean"][data-arr="portrait"] #cstat,
+[data-look="clean"][data-arr="portrait"] #btnCal{font-size:11px!important}
+[data-look="clean"][data-arr="portrait"] #cySens{width:auto;height:auto}
+[data-look="clean"][data-arr="portrait"] #engCard *{position:static!important}
+[data-look="clean"][data-arr="portrait"] #gFocus{justify-content:flex-start;padding-top:10px;gap:5px}
+[data-look="clean"][data-arr="portrait"] #fnote{line-height:1.25}
+[data-look="clean"][data-arr="portrait"] #fnote{max-height:32px!important}

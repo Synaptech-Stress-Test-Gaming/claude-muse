@@ -25,6 +25,8 @@
     o = Object.assign({ fs: 250, device: "cyton", channels: [], eegIdx: null, iaf: null }, o);
     const fs = o.fs, eeg = o.eegIdx || o.channels.map((_, i) => i);
     const sets = {}; for (const k in SETS[o.device]) sets[k] = SETS[o.device][k].map(n => o.channels.indexOf(n)).filter(i => i >= 0 && eeg.includes(i));
+    /* 8 channels (no Daisy found): F3/F4/F8 do not exist, so frontal theta uses Fp1/Fp2 instead of leaving focus dead */
+    if (o.device === "cyton" && !sets.thetaF.length) sets.thetaF = ["Fp1", "Fp2"].map(n => o.channels.indexOf(n)).filter(i => i >= 0 && eeg.includes(i));
     const minCh = o.device === "cyton" ? 2 : 1;
     const hiHz = Math.min(45, fs / 2 - 5);
     const cache = new Map();

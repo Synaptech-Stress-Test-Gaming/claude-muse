@@ -15,4 +15,4 @@ reg add "HKCU\Software\Classes\musecyton" /ve /d "URL:Cyton WiFi link" /f >nul
 reg add "HKCU\Software\Classes\musecyton" /v "URL Protocol" /d "" /f >nul
 reg add "HKCU\Software\Classes\musecyton\shell\open\command" /ve /d "\"%~dp0.venv-cyton\Scripts\pythonw.exe\" \"%~dp0tools\cyton_helper.py\" --from-url \"%%1\" --exit-when-idle 120 --log-file \"%~dp0.tmp\cyton_helper.log\"" /f >nul
 start "" ".venv-cyton\Scripts\pythonw.exe" "%~dp0tools\cyton_helper.py" --link wifi --exit-when-idle 120 --log-file "%~dp0.tmp\cyton_helper.log" %*
-start "" msedge --user-data-dir="%LOCALAPPDATA%\MusePanelProfile" --enable-experimental-web-platform-features --enable-features=WebBluetoothNewPermissionsBackend --window-size=1600,930 --app="file:///%~dp0muse-panel.html?device=cyton"
+start "" msedge --user-data-dir="%LOCALAPPDATA%\MusePanelProfile" --enable-experimental-web-platform-features --enable-features=WebBluetoothNewPermissionsBackend --allow-file-access-from-files --window-size=1600,930 --app="file:///%~dp0muse-panel.html?device=cyton"

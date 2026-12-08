@@ -1,5 +1,7 @@
 # Bomb defusal game (prototype)
 
+**Version J-2.0**: the phone is now an endless scrolling feed of real reels (see "The phone feed (reels)" below and [../CHANGELOG.md](../CHANGELOG.md)).
+
 One-level bomb defusal game in the browser, with a hand-drawn look inspired by cooperative bomb-defusal games.
 All art is drawn in code. Open it from the panel with the red **B** button, or on its own: `game/bomb.html`.
 
@@ -52,3 +54,6 @@ Events are also fired on `window` as `bomb:event` (`detail = {type, data}`). The
 `bomb-logic.js` rules, level generation, stress mapping (no DOM) · `bomb.js` view and input ·
 `bomb.html` standalone page · `bomb.test.js` rule tests (`node game/bomb.test.js`, or open `game/bomb-test.html`).
 The Mario Kart files are still in the repo but the panel no longer loads them.
+
+## The phone feed (reels)
+The phone plays an endless, looping feed of about 100 real Instagram Reels (cute animals, brainrot, horse hoof cleaning, satisfying clips) as muted `<video>` files in `game/reels/`. The list lives in `tools/reel_ids.txt` (one `<reel id> <category>/<account>` per line); run `python tools/fetch_reels.py` to download any missing videos (skipping reels over 6 MB, `--max-mb N` changes that) and refresh `REEL_IDS` in `bomb.js`. Every game gets a fresh, unbiased shuffle of the whole list (never seeded, even with `?seed=`), shown in small batches and reshuffled when a pass ends. A game's opening 8 reels, and its very first reel, never match the previous game's, even across page reloads (remembered in `localStorage`). Each reel also first plays from a random moment in the clip; that needs a server that supports byte ranges (nearly all do; Python's built-in `http.server` does not, so there reels just start at 0:00). Only the reel showing more than half of itself plays, one at a time. Scrolling about 6000 px (`feedScrollPx`) after at least `phoneMinSec` seconds on the phone triggers calm mode, once per bomb. The videos are other people's content: keep them local and do not publish them.

@@ -1,0 +1,176 @@
+# Reels for the bomb game's phone feed. One per line: <reel id>  <category>/<account>. Lines starting with # are ignored.
+# Run `python tools/fetch_reels.py` to download them into game/reels/ and refresh REEL_IDS in game/bomb.js.
+# Other people's content: for local use, do not publish the videos.
+
+# --- cute animals ---
+CkPy6OgKLAF cute/cute_dog_reels
+CkK7rDLgSvG cute/cute_dog_reels
+ChT2O93qWPm cute/cute_dog_reels
+CLcrv6Oli5G cute/cuteottersdaily
+CLcmeqAF8f3 cute/cuteottersdaily
+DadcgOlsDmD cute/puppy_lovings
+DaLcz65sgn- cute/puppy_lovings
+DaEnPccsYwS cute/puppy_lovings
+DX4X7pux-cQ cute/puppy_lovings
+DXJFLf5jSZ0 cute/puppy_lovings
+DVdCXfIjTic cute/puppy_lovings
+DVUvyWHkjBw cute/puppy_lovings
+DVPbzgDCUxw cute/puppy_lovings
+DUbn1CbidPQ cute/puppy_lovings
+DG1UYz8xLXo cute/puppy_lovings
+DF3q7YwxesL cute/puppy_lovings
+DFuHBS_x42o cute/puppy_lovings
+DSaSiqdDHHv cute/cutest.otters2
+C5rvtx6oApN cute/cutest.otters2
+C5ERcYQof8r cute/cutest.otters2
+C4UGb8LITf0 cute/cutest.otters2
+C31X-x5I7Ke cute/cutest.otters2
+C3gZTdsIVZp cute/cutest.otters2
+DEifoNaSs4J cute/igfunnyanimalvideos
+DEf7XaDy271 cute/igfunnyanimalvideos
+C8KSzz8IEZF cute/igfunnyanimalvideos
+C8HumR-o0YN cute/igfunnyanimalvideos
+C8FJs1GoAol cute/igfunnyanimalvideos
+C8CkbQ4SC3t cute/igfunnyanimalvideos
+C7hGEhwyarH cute/igfunnyanimalvideos
+C7b8bJESM2B cute/igfunnyanimalvideos
+C7ZXt99SzjN cute/igfunnyanimalvideos
+C7Wy6z-yLN- cute/igfunnyanimalvideos
+C8chZ1XOsy3 cute/animals.daily.cute
+C8Yfiz9uZV6 cute/animals.daily.cute
+C8UykBFOvQW cute/animals.daily.cute
+C8SsS36uVGe cute/animals.daily.cute
+C8PxWQjuTnQ cute/animals.daily.cute
+C8NhK2oOL0k cute/animals.daily.cute
+C8KfmOvOod3 cute/animals.daily.cute
+C8ImHIJOvzx cute/animals.daily.cute
+C7HYAimuTFn cute/animals.daily.cute
+C7Ez1mPO2LE cute/animals.daily.cute
+C7CorAesTWQ cute/animals.daily.cute
+C7APWnVMNjX cute/animals.daily.cute
+C6esQD0POvr cute/pawwnation
+C6d1YljP-ZD cute/pawwnation
+C6cHiBcPJGv cute/pawwnation
+C6br-LXPMzh cute/pawwnation
+C6bQkO1PsDP cute/pawwnation
+C6GqP44vm5x cute/pawwnation
+C6E8UO5POFB cute/pawwnation
+C6Eg4x2P2K_ cute/pawwnation
+C6EFcifPjgK cute/pawwnation
+C5_XT9QvO_i cute/pawwnation
+C59N6muvlBS cute/pawwnation
+C58yiYov3ss cute/pawwnation
+
+# --- cute animals (harvested by agent A) ---
+De0H4xkyU_t cute/reel.cute.puppies
+DeyMdU1yFGC cute/reel.cute.puppies
+DWK5kCXklr4 cute/reel.cute.puppies
+DV99zWLko14 cute/reel.cute.puppies
+C4AN59Uuopy cute/cutedog.reels
+C1CZMEWyApd cute/cutedog.reels
+C7oqLEJx4U0 cute/cutedog.reels
+C7XENdQC_Zq cute/cutedog.reels
+C7MuhJarRoY cute/cutedog.reels
+C7FKI0Hr5eR cute/cutedog.reels
+C68GW70ixEK cute/cutedog.reels
+C6zC0uAioYb cute/cutedog.reels
+C6whWGyidLG cute/cutedog.reels
+C6taTweC_ME cute/cutedog.reels
+C2HGn8uuTil cute/cute.puppy.videos_
+CaP1jfGpq8- cute/cute.puppy.videos_
+CYOsATTFWLF cute/cute.puppy.videos_
+CYNf8hjFkwO cute/cute.puppy.videos_
+CSrGPaNldKD cute/cute.puppy.videos_
+CSo_uETlQYp cute/cute.puppy.videos_
+CSnZ7jYF7WU cute/cute.puppy.videos_
+CSmbgONlL5L cute/cute.puppy.videos_
+CSk0mnylkdt cute/cute.puppy.videos_
+CSkAbVuFztB cute/cute.puppy.videos_
+Dem7CrXx6kF cute/otter.page
+DbTrH56sS7L cute/otter.page
+DaQWfGJhacF cute/otter.page
+DaLPuhjBKCs cute/otter.page
+DaJrYJGRiis cute/otter.page
+DZ8h64mRoBq cute/otter.page
+DTqc5Msgf3- cute/otter.page
+DRp9IyugU8i cute/otter.page
+DP_4Zm4jJA_ cute/otter.page
+CyHSmw_MHR3 cute/cutepuppiesvids
+CxYwccaM4qM cute/cutepuppiesvids
+
+# --- horse hoof / horseshoe cleaning (harvested by agent C) ---
+Cy4AIfaIA5l hoof/harryspinksfarrier
+Cmy43bBqe4B hoof/harryspinksfarrier
+DeKd6LQA6fv hoof/harryspinksfarrier
+DdrUjSHhdHE hoof/harryspinksfarrier
+Ddrc4-MvNsn hoof/harryspinksfarrier
+CnGSKYfBYfb hoof/farrierservicesuae
+Cpsr7MsDqu_ hoof/farrierservicesuae
+DQrQMEfE9LA hoof/farrierservicesuae
+DPoBpB7E3Wa hoof/farrierservicesuae
+DPYOnkyEeH- hoof/farrierservicesuae
+DPQy0QEEXY- hoof/farrierservicesuae
+CC66SBJJwEG hoof/bahrfarrier
+CC64bZDp-tN hoof/bahrfarrier
+CBW9VSdDGBH hoof/bahrfarrier
+DY0GGT5x4ld hoof/4hooveshoofcare
+COyJkXLBhSC hoof/thehoofcarespecialist
+COlJKokBZF5 hoof/thehoofcarespecialist
+CFaW3ZFDzv6 hoof/darren_the_farrier
+CFCmbeqjgKt hoof/fletchthefarrier
+B43qEbIp-Gr hoof/fletchthefarrier
+Bw8UCItn95f hoof/ranallo_hoofcare
+
+# --- satisfying / calming (harvested by agent D) ---
+CoUu3Qts0iS satisfying/rugwashingasmr
+ChpciNBJ_oZ satisfying/rugwashingasmr
+CeRXZhVJRz9 satisfying/rugwashingasmr
+DFjjc_JpKpK satisfying/rugwashingasmr
+Df-ZuxbxhoS satisfying/like__asmr
+Df7XiANRXb1 satisfying/like__asmr
+Df2OX2IxZnj satisfying/like__asmr
+DG8OB07uZo5 satisfying/asmrtingletreats
+DGUXI1MpEN7 satisfying/asmrtingletreats
+C1mqSRzs1Q6 satisfying/satisfying.asmr.world
+C2kfHg5Mvmb satisfying/satisfying.asmr.world
+Cqu2ar7JsP1 satisfying/satisfying.asmr.world
+
+# --- brainrot (harvested by agent B) ---
+DNsQOhd2idw brainrot/skibidibrainrotsigma_daily
+DNS8aQHoLxZ brainrot/skibidibrainrotsigma_daily
+DNQE7UgNLxQ brainrot/skibidibrainrotsigma_daily
+DM5hRj_N4AS brainrot/skibidibrainrotsigma_daily
+DMm6iHntoTx brainrot/skibidibrainrotsigma_daily
+DMS_NSktcX4 brainrot/skibidibrainrotsigma_daily
+DLDCMjINcN0 brainrot/skibidibrainrotsigma_daily
+DKmX36pNK4g brainrot/skibidibrainrotsigma_daily
+DKcNUuQosXS brainrot/skibidibrainrotsigma_daily
+DKNSWMAtYPf brainrot/skibidibrainrotsigma_daily
+DG50cyuRSn3 brainrot/brainrot
+Df-rdj8Bmgn brainrot/brainrot
+
+# --- brainrot, round 2 ---
+DIoqq8goJNM brainrot/italobrainrottv
+DIRZQZvoTwo brainrot/italobrainrottv
+DbRKUr3oMzp brainrot/italobrainrottv
+DZP2tgwoSqb brainrot/italobrainrottv
+DYS4k1kIsWG brainrot/italobrainrottv
+DXg1G4wiD_t brainrot/italobrainrottv
+DXUk6wJCJot brainrot/italobrainrottv
+DXQ1eEqiDxG brainrot/italobrainrottv
+De8ceupzOEX brainrot/catmemesedits
+De8XaM9TGg9 brainrot/catmemesedits
+De3PTWPz1rY brainrot/catmemesedits
+De3Mt1xz3Td brainrot/catmemesedits
+DelLGFeTtMl brainrot/catmemesedits
+DeitOOZznQS brainrot/catmemesedits
+DeigeFATMC6 brainrot/catmemesedits
+DedU7nqzkOj brainrot/catmemesedits
+
+# --- horse hoof, round 2 ---
+CqltrI0gSLT hoof/glacierhorseshoeingmt
+CqEuESeAdJv hoof/glacierhorseshoeingmt
+CpdxxPzgD46 hoof/glacierhorseshoeingmt
+Co8FwjjgCLg hoof/glacierhorseshoeingmt
+CnaYjkYAcgj hoof/glacierhorseshoeingmt
+CnVuywcACvV hoof/glacierhorseshoeingmt

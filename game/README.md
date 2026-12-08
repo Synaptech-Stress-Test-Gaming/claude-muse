@@ -1,5 +1,7 @@
 # Mario Kart game (focus-controlled)
 
+**Version J-2.0** (part of the claude-muse J-2.0 release; see [../CHANGELOG.md](../CHANGELOG.md))
+
 A Mario Kart DS style race on **Figure-8 Circuit** that you play from inside the Muse 2 panel. Your **focus score** controls how fast your kart goes: stay focused and you speed up, lose focus and you slow down.
 
 It is a private, non-commercial fan recreation made for a student project. All art (karts, characters, track) is drawn in code; no Nintendo files are used. It is a look-alike, not the real game.

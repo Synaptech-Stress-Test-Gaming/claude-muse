@@ -27,14 +27,17 @@
   const logN = (x, m, v) => -0.5 * Math.log(2 * Math.PI * v) - 0.5 * (x - m) * (x - m) / v;
 
   function create(o) {
-    o = Object.assign({ device: "muse", store: null, ownerBaseRate: 0.7, cfg: null }, o);
+    /* firstOwner: false for Player 2 of the two-player shell (a first-ever store does not hand the owner profile to the second headband).
+       excludeProfile: () => profile id held by the other player right now; never auto-assigned here, and relabel to it is refused. */
+    o = Object.assign({ device: "muse", store: null, ownerBaseRate: 0.7, cfg: null, firstOwner: true, excludeProfile: null }, o);
+    const excluded = () => { try { return o.excludeProfile ? o.excludeProfile() || null : null; } catch (e) { return null; } };
     const k = U.deepMerge(DEF, o.cfg || {}), dev = o.device;
     const store = o.store || getProfiles().create({ storage: null });
     const I = { store, state: "gathering", sid: null, seq: 0, start: null, cleanS: 0, nextEval: k.gatherS, okRun: { id: null, n: 0 }, profileId: null, label: null, conf: 0, merged: false,
       first: false, acc: null, accW: 0, hrS: 0, hrN: 0, contactS: null, contactN: 0, tpl: null, lastSave: 0, summarizer: null, metrics: null, lastPost: null, decidedAt: null };
     function newSession(t) { I.sid = store.nextSessionId(); I.seq = +I.sid.slice(2); I.start = store_now(); I.state = "gathering"; I.cleanS = 0; I.nextEval = k.gatherS; I.okRun = { id: null, n: 0 };
       I.profileId = null; I.label = null; I.conf = 0; I.merged = false; I.first = false; I.acc = null; I.accW = 0; I.hrS = 0; I.hrN = 0; I.contactS = null; I.contactN = 0; I.tpl = null; I.lastSave = t || 0; I.decidedAt = null;
-      if (store.isFirstEver()) { const p = store.ensureOwner(); decide(p.id, "confirmed", 1, true); I.first = true; } }
+      if (o.firstOwner !== false && store.isFirstEver()) { const p = store.ensureOwner(); if (p.id !== excluded()) { decide(p.id, "confirmed", 1, true); I.first = true; } } }
     function store_now() { return Date.now(); }
     /* ---- the session's identity vector ---- */
     function obsVector(channels) {
@@ -87,7 +90,7 @@
       return P;
     }
     function posterior(x) {
-      const profiles = store.listProfiles().filter(p => store.identityHistory(p.id, dev).length || p.owner), models = {};
+      const ex = excluded(), profiles = store.listProfiles().filter(p => p.id !== ex && (store.identityHistory(p.id, dev).length || p.owner)), models = {};
       for (const p of profiles) { const m = profileModel(p.id); if (m) models[p.id] = m; }
       const pop = popModel(models, x), hyps = [];
       const ownerId = store.data.ownerId, others = Object.keys(models).filter(id => id !== ownerId);
@@ -153,9 +156,10 @@
     }
     I.setSummarizer = fn => { I.summarizer = fn; };
     I.endSession = function (sum) { const r = commit(sum); return r; };
+    I.excluded = excluded;
     I.restart = function (t) { if (I.summarizer) { try { commit(I.summarizer()); } catch (e) {} } if (I.metrics && I.metrics.resetSession) I.metrics.resetSession(); I.sid = null; newSession(t); loadInto(I.profileId); };
     I.confirm = function () { if (!I.profileId) return false; I.merged = true; if (I.state === "tentative") I.state = "confirmed"; store.confirmSession(I.sid); if (I.summarizer) commit(I.summarizer()); return true; };
-    I.relabel = function (pid) { if (pid === "new") pid = store.newGuest().id; const p = store.getProfile(pid); if (!p) return false; I.profileId = pid; I.label = p.label; I.state = "confirmed"; I.conf = 1; I.merged = true; I.first = false;
+    I.relabel = function (pid) { if (pid !== "new" && pid === excluded()) return false; if (pid === "new") pid = store.newGuest().id; const p = store.getProfile(pid); if (!p) return false; I.profileId = pid; I.label = p.label; I.state = "confirmed"; I.conf = 1; I.merged = true; I.first = false;
       if (I.summarizer) commit(Object.assign(I.summarizer(), {})); store.relabelSession(I.sid, pid); loadInto(pid); return true; };
     return I;
   }

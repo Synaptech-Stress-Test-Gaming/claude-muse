@@ -235,7 +235,7 @@ function attach(cfg) {
   }
 
   /* spec model: heart rate and HRV are rejected while the headband moves, the EEG ratio on any artifact (movement or blink). One reading per second. */
-  const ARKEY = "muse2panel.arousalbase";
+  const ARKEY = slotKey("muse2panel.arousalbase");
   try { const j = JSON.parse(localStorage.getItem(ARKEY) || "null"); if (AR && j && j.base && j.refs) AR.setBaseline(j.base, j.refs); } catch (e) {}
   let arLast = 0;
   function arTick(pu, wins, art) {

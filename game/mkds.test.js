@@ -244,5 +244,35 @@ function topSpeedCoins(n) { const g = straightRace(50), P = g.player, T = g.T; l
   ok(new Set(ids).size === 8 && g.player.id === "mario" && ["peach", "luigi", "yoshi", "toad", "dk", "wario", "bowser"].every(i => ids.includes(i)), "8 default racers, player is Mario");
 }
 
+// two humans (split screen): Player 2 drives Luigi; the race finishes with both placed; focus is per player
+{
+  const g = M.createRace({ seed: 9, players: 2 }); const [A, B] = g.players, T = g.T;
+  ok(g.players.length === 2 && A.id === "mario" && B.id === "luigi" && g.player === A && A.isPlayer && B.isPlayer, "two humans: Mario (Player 1) and Luigi (Player 2), g.player is Player 1");
+  g.setFocus(100, true, 0); g.setFocus(0, true, 1);
+  ok(A.m === 1.5 && B.m === 0.5 && g.m === 1.5, "setFocus per player: 100 -> 1.5x for Player 1, 0 -> 0.5x for Player 2 only");
+  g.setFocus(null, false, 1); ok(B.mTarget === 0.5, "setFocus(null) holds Player 2's last value");
+  g.setFocus(50, true, 0); g.setFocus(50, true, 1);
+  const drive = H => { const tp = T.pts[(H.idx + 7) % T.N], diff = M.wrap(Math.atan2(tp.y - H.y, tp.x - H.x) - H.h); return { steer: M.clamp(diff * 2.5, -1, 1), accel: true, brake: false, drift: false, item: false }; };
+  let f = 0; while (g.state !== "results" && f < 60 * 400) { f++; g.step([drive(A), drive(B)]); }
+  const hs = g.results ? g.results.filter(r => r.player) : [];
+  ok(g.state === "results" && A.finished && B.finished, "a two-human race finishes (t=" + g.t.toFixed(1) + "s)");
+  ok(hs.length === 2 && new Set(g.results.map(r => r.place)).size === 8, "both humans are placed among the 8, places unique (" + hs.map(r => r.id + " " + r.place).join(", ") + ")");
+}
+{ // per-player speed: same straight, Player 1 at focus 100, Player 2 at 0
+  const g = M.createRace({ seed: 3, players: 2 }); g.state = "racing"; g.t = 0; const T = g.T;
+  g.karts.forEach(k => { if (!k.isPlayer) { k.finished = true; k.finishTime = 1; k.x = 99999; k.y = 99999; k.ghostT = 1e9; } });
+  g.players.forEach((H, i) => { const p = T.pts[T.start + 60]; H.x = p.x + p.nx * (i ? 40 : -40); H.y = p.y + p.ny * (i ? 40 : -40); H.h = Math.atan2(p.ty, p.tx); H.v = 0; H.idx = T.start + 60; H.s = p.s; H.dist = 1000; H.ghostT = 1e9; });
+  g.setFocus(100, true, 0); g.setFocus(0, true, 1);
+  for (let i = 0; i < 60 * 2; i++) g.step([{ steer: 0, accel: true }, { steer: 0, accel: true }]);
+  const [A, B] = g.players; ok(A.v > B.v * 1.25, "Player 1 at focus 100 is faster than Player 2 at focus 0 after 2 s (" + A.v.toFixed(0) + " vs " + B.v.toFixed(0) + ")");
+}
+{ // rubber band against the nearer human
+  const g = M.createRace({ seed: 5, players: 2 }); const [A, B] = g.players, ai = g.karts.find(k => !k.isPlayer);
+  A.dist = 0; B.dist = 3000; ai.dist = 2900;
+  ok(Math.abs(g.rubber(ai) - M.clamp(1 - (2900 - 3000) / 6000, 0.92, 1.07)) < 1e-12, "the rubber band uses the nearer human (Player 2 here)");
+  const g1 = M.createRace({ seed: 5 }), ai1 = g1.karts.find(k => !k.isPlayer); g1.player.dist = 0; ai1.dist = 2900;
+  ok(Math.abs(g1.rubber(ai1) - 0.92) < 1e-12, "one human: unchanged (gap to Player 1)");
+}
+
 console.log(fails ? "\n" + fails + " FAILED" : "\nall passed");
 process.exit(fails ? 1 : 0);

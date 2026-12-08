@@ -39,11 +39,14 @@ body{background:radial-gradient(ellipse at 20% 0%,#2a1d6e,#050a26 65%);color:#ea
 .b span{flex:1;background:rgba(60,50,190,.45);border:1px solid rgba(140,120,255,.55)}
 .b span.lit{background:linear-gradient(0deg,#9a4bff,#3fd6ff 70%,#fff);border-color:#7fe6ff}
 .s{font-size:11px;color:#9fb2e6;margin-top:3px;min-height:14px;letter-spacing:.04em}`;
+/* Document Picture-in-Picture is a top-level API: an embedded panel (solo in the shell) asks its parent page */
+function pbPip(){try{if(EMBED&&window.parent!==window)return parent.documentPictureInPicture||null;}catch(e){}return window.documentPictureInPicture||null;}
 async function toggleFloat(){
   if(S.pip){S.pip.w.close();return;}
-  if(!("documentPictureInPicture" in window)){toast("The floating meter needs Microsoft Edge or Chrome, version 116 or newer.","error");return;}
+  const dpip=pbPip();
+  if(!dpip){toast("The floating meter needs Microsoft Edge or Chrome, version 116 or newer.","error");return;}
   try{
-    const w=await documentPictureInPicture.requestWindow({width:300,height:136});
+    const w=await dpip.requestWindow({width:300,height:136});
     try{w.moveTo(screen.availLeft+screen.availWidth-320,screen.availTop+8);}catch(e){}
     const st=w.document.createElement("style");st.textContent=PIP_CSS;w.document.head.appendChild(st);
     w.document.body.innerHTML=`<div class="t" id="t">FOCUS</div><div class="n" id="n">--</div><div class="b" id="b"></div><div class="s" id="s"></div>`;

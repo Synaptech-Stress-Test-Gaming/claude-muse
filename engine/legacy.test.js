@@ -28,6 +28,8 @@ ok(L.lo != null && Math.abs(L.lo - cal.lo) < 0.05 && Math.abs(L.hi - cal.hi) < 0
 L.ema = L.lo; ok(Math.abs(L.pct() - 25) < 1e-9, "pct = 25 at the low baseline"); L.ema = L.hi; ok(Math.abs(L.pct() - 75) < 1e-9, "pct = 75 at the high baseline");
 ok(L.pct() === panelPct(L), "pct() equals the panel's pctOf");
 const before = L.ema; const x = new Float32Array(fs).map((_, k) => 50 * Math.sin(2 * Math.PI * 20 * k / fs)); L.hop(x, false, 31);
-ok(L.ema === before, "held (no update) while the motion gate is not VALID");
+ok(L.ema !== before, "updates even when the motion gate is not VALID (original behaviour)");
+const L2 = Lg.LegacyFocus({ fs }); L2.startCal(0); for (let t = 1; t <= 10.5; t += 0.25) L2.hop(new Float32Array(fs).map((_, k) => 5 * Math.sin(2 * Math.PI * (10 + t % 5) * k / fs) + Math.sin(k + t)), false, t);
+ok(L2.lo != null && !L2.cal, "calibration completes from all samples when the gate never opens");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

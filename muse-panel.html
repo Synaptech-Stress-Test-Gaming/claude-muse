@@ -4,11 +4,17 @@
 <meta charset="utf-8">
 <title>Muse 2 Control Panel</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>try{var l=new URLSearchParams(location.search).get("look")||localStorage.getItem("muse2panel.look");document.documentElement.dataset.look=l==="clean"||l==="neon"?l:"cosmic";}catch(e){document.documentElement.dataset.look="cosmic";}</script>
+<script type="importmap">{"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/"}}</script>
+<script>(function(){var de=document.documentElement;try{var q=new URLSearchParams(location.search),l=q.get("look")||localStorage.getItem("muse2panel.look");
+if(q.get("embed")==="1"){de.dataset.look="clean";de.dataset.embed="1";de.dataset.slot=q.get("slot")==="2"?"2":"1";return;}
+de.dataset.look=l==="clean"||l==="neon"?l:"cosmic";
+if(de.dataset.look==="clean"&&q.get("noshell")!=="1"&&q.get("validate")!=="1"&&q.get("selftest")!=="1"){window.PANEL_REDIRECTING=true;location.replace("muse-shell.html"+location.search);}
+}catch(e){de.dataset.look="cosmic";}})();</script>
 <script>try{if(new URLSearchParams(location.search).get("stress")==="1")document.documentElement.classList.add("show-stress");}catch(e){}</script>
 <link rel="stylesheet" href="panel/ui.css">
 <link rel="stylesheet" href="focus/focus-switch.css">
 <link rel="stylesheet" href="panel/engine-ui.css">
+<link rel="stylesheet" href="panel/split.css">
 </head>
 <body>
 <div id="stage">
@@ -105,11 +111,13 @@
   <!-- game launcher: Mario Kart (needs focus baselines) -->
   <button class="oct smallbtn" id="btnMario" title="Open the game menu" style="left:1465px;top:685px;--fg:#dbe8ff"><svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 4h32c8 0 14 8 15 18 1 8-3 14-9 14-5 0-8-5-11-9H21c-3 4-6 9-11 9-6 0-10-6-9-14C2 12 8 4 16 4z"/><path d="M18 14v10M13 19h10"/><circle cx="43" cy="16" r="2.4" fill="currentColor"/><circle cx="50" cy="22" r="2.4" fill="currentColor"/></svg>Games</button></div>
 </div>
-<script src="game/bomb-logic.js"></script>
-<script src="game/bomb.js"></script>
+<script src="game/bomb-logic.js?v=reels3"></script>
+<script src="game/bomb.js?v=reels3"></script>
 <script src="game/menu.js"></script>
 <div id="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18v.5" stroke-linecap="round"/></svg><span id="toastText"></span></div>
 
+<script src="panel/slot-store.js"></script>
+<script src="panel/slot-status.js"></script>
 <script src="panel/core.js"></script>
 <script src="panel/pulse.js"></script>
 <script src="panel/motion.js"></script>
@@ -155,5 +163,6 @@
 <script src="panel/engine-ui.js"></script>
 <script src="panel/engine-link.js"></script>
 <script src="panel/validation.js"></script>
+<script src="panel/bridge.js"></script>
 </body>
 </html>

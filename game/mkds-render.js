@@ -205,102 +205,130 @@ function css() {
   document.head.appendChild(s);
 }
 
+/* host: { stage, players: [{ focusNew(), focusNewState(), sensors(), status(), link(), slot, label() }], paused(), onPause(cb), onResume(cb), onClose() }
+   (the old form { stage, focus, sensors, status } still works: one player whose focus is host.focus). One or two humans: one 320x240 view each. */
 function open(host) {
   if (ui) return;
   css();
-  const stage = host.stage || document.getElementById("stage");
-  const engineFeed = { metrics: host.metrics || null, events: host.events || null };   // the new engine's feed: stored, unused (no gameplay change)
-  void engineFeed;
+  if (!host.players) host = Object.assign({}, host, { players: [{ focusNew: host.focus, focusNewState: () => null, sensors: host.sensors || (() => []), status: host.status || (() => ""), link: () => "live", slot: 1 }] });
+  const players = host.players.slice(0, 2), two = players.length === 2;
+  let stage = host.stage || document.getElementById("stage"), wrap = null;
+  if (stage.id !== "stage") {   // the two-player shell: a full-window overlay, so draw on our own 1672 x 941 stage scaled to the window
+    wrap = document.createElement("div"); wrap.style.cssText = "position:fixed;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;z-index:60";
+    stage.appendChild(wrap); stage = wrap;
+  }
   const el = document.createElement("div"); el.id = "mk";
-  el.innerHTML = `
-  <div class="hud" style="left:40px;width:1592px"></div>
-  <div class="lb" style="left:62px;top:22px">MARIO KART &middot; FIGURE-8 CIRCUIT</div>
-  <div id="mkSens" style="left:62px;top:40px;width:300px;height:50px"></div>
-  <div class="lb" style="left:520px;top:22px">LINK</div><div id="mkLink" style="left:520px;top:42px;font-size:14px;white-space:nowrap">--</div>
-  <div class="lb" style="left:700px;top:22px">FOCUS</div><div id="mkFocus" class="big" style="left:700px;top:38px">--</div>
-  <div class="fbar" style="left:790px;top:56px;width:220px"><i id="mkFbar" style="width:0"></i></div>
-  <div class="lb" style="left:1060px;top:22px">SPEED MULTIPLIER</div><div id="mkMult" class="big" style="left:1060px;top:38px">&times;1.00</div>
-  <div id="mkMultNote" style="left:1230px;top:54px;font-size:12px;color:#9fb2e6;white-space:nowrap">0 focus = 0.5x &middot; 50 = 1x &middot; 100 = 1.5x</div>
-  <button id="mkExit" style="left:1496px;top:30px;width:120px;height:48px">EXIT</button>
-  <canvas id="mkView" class="mkcv" width="${W}" height="${H}" style="left:40px;top:112px;width:960px;height:720px"></canvas>
-  <canvas id="mkMap" class="mkcv" width="320" height="240" style="left:1030px;top:112px;width:602px;height:451px"></canvas>
-  <div id="mkHelp" class="help" style="left:1030px;top:590px">ARROWS / WASD   steer and accelerate (down or S brakes)
-SHIFT            hold to drift, release for mini-turbo
-SPACE            use item (hold down + SPACE throws it behind)
-ESC              exit to the panel</div>
-  <div id="mkNote" style="left:40px;top:848px;width:1590px;font-size:14px;color:#9fb2e6">Your kart's top speed and acceleration follow your focus. Boosts keep their own strength.</div>
-  <div id="mkWarn" style="left:40px;top:880px;width:1590px;font-size:15px;color:#ff9db0"></div>`;
+  const vw = two ? 780 : 960, vh = two ? 585 : 720, vx = i => two ? 40 + i * 812 : 40;
+  const per = players.map((p, i) => {
+    const fx = two ? vx(i) + 10 : 700, bx = two ? vx(i) + 100 : 790, mx = two ? vx(i) + 360 : 1060, ly = two ? 710 : 22, ny = two ? 726 : 38, by = two ? 744 : 56;
+    return '<div class="lb" style="left:' + fx + 'px;top:' + ly + 'px">' + (two ? "PLAYER " + (i + 1) + " FOCUS" : "FOCUS") + '</div><div id="mkFocus' + i + '" class="big" style="left:' + fx + 'px;top:' + ny + 'px">--</div>'
+      + '<div class="fbar" style="left:' + bx + 'px;top:' + by + 'px;width:220px"><i id="mkFbar' + i + '" style="width:0"></i></div>'
+      + '<div class="lb" style="left:' + mx + 'px;top:' + ly + 'px">SPEED MULTIPLIER</div><div id="mkMult' + i + '" class="big" style="left:' + mx + 'px;top:' + ny + 'px">&times;1.00</div>'
+      + '<div id="mkWarn' + i + '" style="left:' + vx(i) + 'px;top:' + (two ? 790 : 880) + 'px;width:' + (two ? 780 : 1590) + 'px;font-size:15px;color:#ff9db0"></div>'
+      + '<canvas id="mkView' + i + '" class="mkcv" width="' + W + '" height="' + H + '" style="left:' + vx(i) + 'px;top:112px;width:' + vw + 'px;height:' + vh + 'px' + (two ? ";border-color:" + (i ? "#e0409f" : "#19c3d6") : "") + '"></canvas>';
+  }).join("");
+  const help = two
+    ? "PLAYER 1   A/D steer, W go, S brake, LEFT SHIFT drift, SPACE item, Q look back        PLAYER 2   arrows, RIGHT SHIFT drift, ENTER item, / look back        ESC exit\nGamepads: stick or D-pad steer, A go, B brake, RB drift, LB item. If the keyboard drops keys when both players press several at once, use a gamepad."
+    : "ARROWS / WASD   steer and accelerate (down or S brakes)\nSHIFT            hold to drift, release for mini-turbo\nSPACE            use item (hold down + SPACE throws it behind)\nESC              exit to the panel";
+  el.innerHTML = '<div class="hud" style="left:40px;width:1592px"></div>'
+    + '<div class="lb" style="left:62px;top:22px">MARIO KART &middot; FIGURE-8 CIRCUIT' + (two ? " &middot; 2 PLAYERS" : "") + '</div>'
+    + '<div id="mkSens" style="left:62px;top:40px;width:300px;height:50px"></div>'
+    + '<div class="lb" style="left:520px;top:22px">LINK</div><div id="mkLink" style="left:520px;top:42px;font-size:14px;white-space:nowrap">--</div>'
+    + per
+    + '<div id="mkMultNote" style="left:' + (two ? 900 : 1230) + 'px;top:' + (two ? 42 : 54) + 'px;font-size:12px;color:#9fb2e6;white-space:nowrap">0 focus = 0.5x &middot; 50 = 1x &middot; 100 = 1.5x</div>'
+    + '<button id="mkExit" style="left:1496px;top:30px;width:120px;height:48px">EXIT</button>'
+    + '<canvas id="mkMap" class="mkcv" width="320" height="240" style="left:1030px;top:112px;width:602px;height:451px;' + (two ? "display:none" : "") + '"></canvas>'
+    + '<div id="mkHelp" class="help" style="left:' + (two ? 40 : 1030) + 'px;top:' + (two ? 840 : 590) + 'px"></div>'
+    + '<div id="mkNote" style="left:40px;top:848px;width:1590px;font-size:14px;color:#9fb2e6;' + (two ? "display:none" : "") + '">Your kart\'s top speed and acceleration follow your focus. Boosts keep their own strength.</div>';
+  el.querySelector("#mkHelp").textContent = help;
   stage.appendChild(el);
   el.style.display = "block";
 
-  const view = el.querySelector("#mkView"), vg = view.getContext("2d");
   const mapc = el.querySelector("#mkMap"), mg = mapc.getContext("2d");
-  vg.imageSmoothingEnabled = false;
   const tex = ui_tex || (ui_tex = mip(buildTexture()));
-  const img = vg.createImageData(W, H - HOR), out = new Uint32Array(img.data.buffer);
   const sensEl = el.querySelector("#mkSens");
   const names = ["TP9", "AF7", "AF8", "TP10"];
-  sensEl.innerHTML = names.map((n, i) => `<div class="sen" id="mkS${i}" style="left:${i * 70}px;top:0"><i></i><b>--</b><u>${n}</u></div>`).join("");
+  sensEl.innerHTML = names.map((n, i) => '<div class="sen" id="mkS' + i + '" style="left:' + i * 70 + 'px;top:0"><i></i><b>--</b><u>' + n + '</u></div>').join("");
 
-  const game = M.createRace({ seed: (Date.now() & 0xffff) });
-  const st = {
-    el, view, vg, mapc, mg, img, out, tex, game, keys: {}, steer: 0, raf: 0, last: 0, acc: 0, camAng: game.player.h, camX: 0, camY: 0,
-    tap: {}, t: 0, host, msg: "", msgT: 0, lastCount: 99, mapCache: null, closed: false, itemPrev: false
-  };
+  const game = M.createRace({ seed: (Date.now() & 0xffff), players: players.length });
+  const views = game.players.map((P, i) => { const view = el.querySelector("#mkView" + i), vg = view.getContext("2d"); vg.imageSmoothingEnabled = false;
+    const img = vg.createImageData(W, H - HOR); return { i, P, view, vg, img, out: new Uint32Array(img.data.buffer), camAng: P.h, msg: "", msgT: 0, steer: 0 }; });
+  const st = { el, wrap, views, mapc, mg, tex, game, keys: new Set(), raf: 0, last: 0, acc: 0, t: 0, host, players, lastCount: 99, mapCache: null, closed: false, tap: new Set(), input: null };
   ui = st;
-  const f0 = host.focus(); game.setFocus(f0 == null ? 50 : f0, true);
+  players.forEach((p, i) => { const f0 = p.focusNew(); game.setFocus(f0 == null ? 50 : f0, true, i); });
+  // keyboard / gamepad rules shared with the new game (game/mkw/sim/input.mjs); a built-in one-player fallback if modules cannot load
+  import(new URL("mkw/sim/input.mjs", BASE).href).then(m => { st.input = m; }).catch(() => {});
 
   st.onKey = e => {
-    const k = e.key.toLowerCase();
     if (e.type === "keydown") {
-      if (k === "escape") { close(); e.preventDefault(); return; }
-      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "shift"].includes(k) || "wasdz".includes(k) && k.length === 1) e.preventDefault();
-      if (!st.keys[k]) st.tap[k] = true;
-      st.keys[k] = true;
-    } else { st.keys[k] = false; if (k === "shift") st.keys.shift = false; }
+      if (e.code === "Escape") { close(); e.preventDefault(); return; }
+      if (/^(Arrow|Shift|Space|Enter|Key[WASDZXQR]|Slash)/.test(e.code)) e.preventDefault();
+      if (!st.keys.has(e.code)) st.tap.add(e.code);
+      st.keys.add(e.code);
+    } else st.keys.delete(e.code);
   };
-  st.onBlur = () => { st.keys = {}; };
+  st.onBlur = () => { st.keys.clear(); };
   addEventListener("keydown", st.onKey, true); addEventListener("keyup", st.onKey, true); addEventListener("blur", st.onBlur);
   el.querySelector("#mkExit").addEventListener("click", close);
-  // keep the panel from reacting to clicks underneath
-  el.addEventListener("mousedown", e => e.stopPropagation());
+  el.addEventListener("mousedown", e => e.stopPropagation());   // keep the panel from reacting to clicks underneath
+  st.fit = () => { if (!wrap) return; const k = Math.min(innerWidth / 1672, innerHeight / 941); wrap.style.transform = "translate(" + (innerWidth - 1672 * k) / 2 + "px," + (innerHeight - 941 * k) / 2 + "px) scale(" + k + ")"; };
+  st.fit(); addEventListener("resize", st.fit);
   st.hudT = setInterval(updateHud, 120);
   st.raf = requestAnimationFrame(loop);
   beep(440, .08, "square", .03);
 }
 let ui_tex = null;
+const BASE = (document.currentScript && document.currentScript.src) || location.href.replace(/[^/]*$/, "game/");
 
 function close() {
   if (!ui) return; const st = ui; ui = null; st.closed = true;
   cancelAnimationFrame(st.raf); clearInterval(st.hudT);
-  removeEventListener("keydown", st.onKey, true); removeEventListener("keyup", st.onKey, true); removeEventListener("blur", st.onBlur);
-  st.el.remove();
+  removeEventListener("keydown", st.onKey, true); removeEventListener("keyup", st.onKey, true); removeEventListener("blur", st.onBlur); removeEventListener("resize", st.fit);
+  st.el.remove(); if (st.wrap) st.wrap.remove();
   if (st.host.onClose) st.host.onClose();
 }
 
-function readInput(st) {
-  const K = st.keys;
-  const left = K.arrowleft || K.a, right = K.arrowright || K.d;
-  const target = (right ? 1 : 0) - (left ? 1 : 0);
-  const rate = target === 0 ? 9 : 6.5, dt = 1 / 60;
-  if (Math.abs(target - st.steer) < rate * dt) st.steer = target; else st.steer += Math.sign(target - st.steer) * rate * dt;
-  return { steer: st.steer, accel: !!(K.arrowup || K.w), brake: !!(K.arrowdown || K.s), drift: !!(K.shift || K.z), item: !!(K[" "] || K.x || st.tap[" "] || st.tap.x), back: !!(K.arrowdown || K.s) };
+/* one input object per human: keyboard (per-player maps) merged with that player's gamepad; steering eased as before */
+function readInputs(st) {
+  const n = st.views.length, I = st.input;
+  let ins;
+  if (I) {
+    ins = I.keyInputs(st.keys, n);
+    const pads = (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter(Boolean), own = I.assignPads(pads.map(p => p.index), n, {});
+    pads.forEach(p => { const who = own[p.index]; if (who == null || !ins[who]) return; ins[who] = I.merge(ins[who], I.readPad(p)); });
+    ins = ins.map(I.withBack);
+  } else {
+    const K = c => st.keys.has(c), L = K("ArrowLeft") || K("KeyA"), R = K("ArrowRight") || K("KeyD");
+    ins = [{ steer: (R ? 1 : 0) - (L ? 1 : 0), accel: K("ArrowUp") || K("KeyW"), brake: K("ArrowDown") || K("KeyS"), drift: K("ShiftLeft") || K("ShiftRight") || K("KeyZ"), item: K("Space") || K("KeyX"), back: K("ArrowDown") || K("KeyS") }];
+    while (ins.length < n) ins.push({ steer: 0, accel: false, brake: false, drift: false, item: false });
+  }
+  if (st.script) ins = st.script(st, ins);   // self-test hook (scripted inputs)
+  const itemTap = [["Space", "KeyX"], ["Enter", "NumpadEnter"]];   // a tapped item key counts even if released within the frame
+  return ins.map((inp, i) => {
+    const v = st.views[i], target = Math.max(-1, Math.min(1, inp.steer)), rate = target === 0 ? 9 : 6.5, dt = 1 / 60;
+    if (Math.abs(target - v.steer) < rate * dt) v.steer = target; else v.steer += Math.sign(target - v.steer) * rate * dt;
+    return Object.assign({}, inp, { steer: v.steer, item: inp.item || itemTap[n < 2 ? 0 : i].some(c => st.tap.has(c)) });
+  });
 }
 
 function loop(ts) {
   const st = ui; if (!st || st.closed) return;
   st.raf = requestAnimationFrame(loop);
-  const g = st.game;
+  frame(st);
+}
+function frame(st) {
+  const ts = performance.now(), g = st.game;   // one clock for animation frames and the self-test pump
   if (!st.last) st.last = ts;
-  st.acc += Math.min(0.1, (ts - st.last) / 1000); st.last = ts;
-  const f = st.host.focus();
-  if (f != null) g.setFocus(f);
+  const paused = !!(st.host.paused && st.host.paused());
+  if (!paused) st.acc += Math.max(0, Math.min(0.1, (ts - st.last) / 1000));   // a dropped headband pauses the race for everyone (the shell shows why)
+  st.last = ts;
+  st.players.forEach((p, i) => { const f = p.focusNew(); if (f != null) g.setFocus(f, false, i); });   // null: hold the last multiplier
   let n = 0;
   while (st.acc >= M.DT && n < 6) {
-    const inp = readInput(st);
-    if (g.state === "results") { if (st.tap.enter || st.tap[" "]) { close(); return; } }
-    else g.step(inp);
-    st.tap = {}; handleEvents(st); st.acc -= M.DT; n++; st.t += M.DT;
+    const ins = readInputs(st);
+    if (g.state === "results") { if (st.tap.has("KeyR") || st.tap.has("Space")) { close(); return; } }
+    else g.step(ins);
+    st.tap.clear(); handleEvents(st); st.acc -= M.DT; n++; st.t += M.DT;
   }
   if (st.acc > 0.2) st.acc = 0;
   render(st);
@@ -309,32 +337,42 @@ function loop(ts) {
 function handleEvents(st) {
   const g = st.game;
   for (const e of g.events) {
-    const me = e.id === "mario";
-    if (e.type === "go") { st.msg = "GO!"; st.msgT = 1.0; beep(880, .5, "square", .05); }
-    else if (e.type === "lap" && me) { st.msg = e.lap >= g.laps ? "FINAL" : "LAP " + (e.lap + 1); st.msgT = 1.6; beep(660, .2, "triangle", .05); }
-    else if (e.type === "finish" && me) { st.msg = "FINISH!"; st.msgT = 3; beep(520, .6, "triangle", .06, 780); }
+    for (const v of st.views) {
+      const me = e.id === v.P.id, say = (m, t) => { v.msg = m; v.msgT = t; };
+      if (e.type === "go") say("GO!", 1.0);
+      else if (e.type === "lap" && me) say(e.lap >= g.laps ? "FINAL" : "LAP " + (e.lap + 1), 1.6);
+      else if (e.type === "finish" && me) say("FINISH!", 3);
+      else if (e.type === "rocket" && me) say("ROCKET START!", 1.4);
+      else if (e.type === "burnout" && me) say("TOO EARLY", 1.2);
+    }
+    const me = st.views.some(v => v.P.id === e.id);
+    if (e.type === "go") beep(880, .5, "square", .05);
+    else if (e.type === "lap" && me) beep(660, .2, "triangle", .05);
+    else if (e.type === "finish" && me) beep(520, .6, "triangle", .06, 780);
     else if (e.type === "miniturbo" && me) beep(300, .25, "sawtooth", .03, 700);
     else if (e.type === "hit" && me) beep(260, .4, "sawtooth", .05, 80);
     else if (e.type === "gotitem" && me) beep(900, .12, "square", .04, 1300);
     else if (e.type === "coin" && me) beep(1200, .07, "square", .03);
-    else if (e.type === "rocket" && me) { st.msg = "ROCKET START!"; st.msgT = 1.4; beep(300, .5, "sawtooth", .05, 900); }
-    else if (e.type === "burnout" && me) { st.msg = "TOO EARLY"; st.msgT = 1.2; }
+    else if (e.type === "rocket" && me) beep(300, .5, "sawtooth", .05, 900);
     else if (e.type === "explode") beep(120, .35, "sawtooth", .06, 40);
     else if (e.type === "thunder") beep(1500, .4, "sawtooth", .05, 200);
   }
   g.events.length = 0;
-  // countdown beeps
   if (g.state === "countdown") { const c = Math.ceil(-g.t); if (c < st.lastCount && c >= 1 && c <= 3) { st.lastCount = c; beep(440, .15, "square", .05); } }
 }
 
 /* ---------------- drawing the 3D view ---------------- */
 function render(st) {
-  const g = st.game, P = g.player, c = st.vg, T = g.T;
+  for (const v of st.views) renderView(st, v);
+  if (st.views.length < 2) drawMap(st);
+}
+function renderView(st, v) {
+  const g = st.game, P = v.P, c = v.vg, T = g.T;
   // camera
   const dtc = 1 / 60;
   const goal = P.h + P.drift * 0.16 + (P.spinT > 0 ? 0 : 0);
-  st.camAng += M.wrap(goal - st.camAng) * Math.min(1, dtc * 7);
-  const ca = st.camAng, fx = Math.cos(ca), fy = Math.sin(ca), rx = -fy, ry = fx;
+  v.camAng += M.wrap(goal - v.camAng) * Math.min(1, dtc * 7);
+  const ca = v.camAng, fx = Math.cos(ca), fy = Math.sin(ca), rx = -fy, ry = fx;
   const camx = P.x - fx * CAMD, camy = P.y - fy * CAMD;
   // sky
   const sky = c.createLinearGradient(0, 0, 0, HOR);
@@ -342,7 +380,7 @@ function render(st) {
   c.fillStyle = sky; c.fillRect(0, 0, W, HOR);
   drawHorizon(c, ca, st.t);
   // ground (Mode 7)
-  const out = st.out, tx = st.tex;
+  const out = v.out, tx = st.tex;
   const hz = [198, 226, 180]; // haze rgb at the horizon
   for (let y = HOR; y < H; y++) {
     const dy = y - HOR + 0.5, dist = CAMH * F / dy;
@@ -362,7 +400,7 @@ function render(st) {
       out[row + x] = v;
     }
   }
-  c.putImageData(st.img, 0, HOR);
+  c.putImageData(v.img, 0, HOR);
   // sprites
   const list = [];
   const proj = (x, y) => { const dx = x - camx, dy = y - camy, cz = dx * fx + dy * fy, cx = dx * rx + dy * ry; return cz > 6 ? { z: cz, sx: W / 2 + F * cx / cz, sy: HOR + F * CAMH / cz, sc: F / cz } : null; };
@@ -372,8 +410,7 @@ function render(st) {
   g.karts.forEach(k => { const p = proj(k.x, k.y); if (p) list.push({ z: p.z, f: () => { drawKart(c, k, p.sx, p.sy, p.sc, ca, st.t); drawHeld(c, k, p, ca); } }); });
   (g.fx || []).forEach(e => { const p = proj(e.x, e.y); if (p) list.push({ z: p.z - 1, f: () => { const r = Math.max(2, e.r * p.sc * (0.35 + e.t * 1.6)), cy = p.sy - r * 0.35, a = Math.max(0, 1 - e.t / 0.6); const gr = c.createRadialGradient(p.sx, cy, r * 0.1, p.sx, cy, r); gr.addColorStop(0, "rgba(255,250,200," + a + ")"); gr.addColorStop(0.45, "rgba(255,170,40," + a * 0.9 + ")"); gr.addColorStop(1, "rgba(200,40,10,0)"); c.fillStyle = gr; c.beginPath(); c.ellipse(p.sx, cy, r, r * 0.85, 0, 0, TAU); c.fill(); } }); });
   list.sort((a, b) => b.z - a.z).forEach(s => s.f());
-  drawHud(st);
-  drawMap(st);
+  drawHud(st, v);
 }
 
 let hills = null;
@@ -427,8 +464,8 @@ function nameTag(c, k, p) { c.fillStyle = "rgba(0,0,0,.55)"; c.font = "bold 6px 
 const ORD = n => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
 const fmtT = s => { if (s == null) return "--"; const m = Math.floor(s / 60), r = s - m * 60; return m + "'" + (r < 10 ? "0" : "") + r.toFixed(2) + '"'; };
 
-function drawHud(st) {
-  const c = st.vg, g = st.game, P = g.player;
+function drawHud(st, v) {
+  const c = v.vg, g = st.game, P = v.P;
   c.save(); c.textBaseline = "top";
   const txt = (s, x, y, sz, col, al) => { c.font = "bold " + sz + "px sans-serif"; c.textAlign = al || "left"; c.lineWidth = 3; c.strokeStyle = "#000"; c.strokeText(s, x, y); c.fillStyle = col || "#fff"; c.fillText(s, x, y); };
   // item slot (top left)
@@ -443,7 +480,7 @@ function drawHud(st) {
   // coins
   c.fillStyle = "#ffd21f"; c.beginPath(); c.arc(54, 40, 4.5, 0, TAU); c.fill(); txt("x" + P.coins, 62, 34, 10);
   // speed multiplier + focus mini readout bottom left
-  txt("SPEED x" + g.m.toFixed(2), 6, H - 16, 10, g.m >= 1 ? "#7dffb8" : "#ffb3b3");
+  txt("SPEED x" + P.m.toFixed(2), 6, H - 16, 10, P.m >= 1 ? "#7dffb8" : "#ffb3b3");
   // status icons
   let sy = 56;
   const tag = (s, col) => { txt(s, 6, sy, 9, col); sy += 11; };
@@ -457,16 +494,16 @@ function drawHud(st) {
   if (P.inkT > 0) { c.fillStyle = "rgba(250,250,250," + Math.min(.9, P.inkT) + ")"; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(40 + i * 30, 80 + ((i * 53) % 90), 26, 20, 0, 0, TAU); c.fill(); } }
   // countdown / messages
   if (g.state === "countdown") { const n = Math.ceil(-g.t); if (n >= 1 && n <= 3) txt(String(n), W / 2, 60, 60, "#ffe03a", "center"); }
-  if (st.msgT > 0) { st.msgT -= 1 / 60; txt(st.msg, W / 2, 70, 28, "#ffe03a", "center"); }
+  if (v.msgT > 0) { v.msgT -= 1 / 60; txt(v.msg, W / 2, 70, 28, "#ffe03a", "center"); }
   // results
   if (g.state === "results" && g.results) {
     c.fillStyle = "rgba(0,10,50,.88)"; c.fillRect(30, 18, W - 60, H - 36);
     txt("RESULTS", W / 2, 22, 18, "#ffe03a", "center");
     g.results.forEach((r, i) => {
-      const y = 48 + i * 18; if (r.player) { c.fillStyle = "rgba(255,224,58,.25)"; c.fillRect(40, y - 2, W - 80, 17); }
-      txt(String(r.place), 50, y, 11); txt(r.name, 70, y, 11, r.player ? "#ffe03a" : "#fff"); txt(fmtT(r.time), 200, y, 11); txt(r.points + " pts", 275, y, 11, "#9fdcff", "right");
+      const y = 48 + i * 18, mine = r.id === P.id; if (r.player) { c.fillStyle = mine ? "rgba(255,224,58,.25)" : "rgba(255,255,255,.12)"; c.fillRect(40, y - 2, W - 80, 17); }
+      txt(String(r.place), 50, y, 11); txt(r.name + (r.player && st.views.length > 1 ? " (P" + (r.human + 1) + ")" : ""), 70, y, 11, mine ? "#ffe03a" : r.player ? "#9fe8ff" : "#fff"); txt(fmtT(r.time), 200, y, 11); txt(r.points + " pts", 275, y, 11, "#9fdcff", "right");
     });
-    txt("ENTER: back to panel", W / 2, H - 34, 10, "#cfe3ff", "center");
+    txt("R or SPACE: back to the panel", W / 2, H - 34, 10, "#cfe3ff", "center");
   }
   c.restore();
 }
@@ -501,16 +538,18 @@ function drawMap(st) {
 }
 
 function updateHud() {
-  const st = ui; if (!st) return; const h = st.host, g = st.game, el = st.el;
-  const sens = h.sensors();
+  const st = ui; if (!st) return; const g = st.game, el = st.el, p0 = st.players[0];
+  const sens = p0.sensors ? p0.sensors() : [];
   sens.forEach((s, i) => { const e = el.querySelector("#mkS" + i); if (!e) return; e.className = "sen " + (s.cls || ""); e.querySelector("b").textContent = s.txt; });
-  const f = h.focus();
-  el.querySelector("#mkFocus").textContent = f == null ? "--" : String(Math.round(f));
-  el.querySelector("#mkFbar").style.width = (f == null ? 0 : f) + "%";
-  el.querySelector("#mkMult").innerHTML = "&times;" + g.m.toFixed(2);
-  el.querySelector("#mkLink").textContent = h.status();
-  el.querySelector("#mkWarn").textContent = f == null ? "No live focus reading right now: holding the last speed multiplier until the signal returns." : "";
+  st.players.forEach((p, i) => {
+    const f = p.focusNew(), P = g.players[i];
+    el.querySelector("#mkFocus" + i).textContent = f == null ? "--" : String(Math.round(f));
+    el.querySelector("#mkFbar" + i).style.width = (f == null ? 0 : f) + "%";
+    el.querySelector("#mkMult" + i).innerHTML = "&times;" + P.m.toFixed(2);
+    el.querySelector("#mkWarn" + i).textContent = f == null ? "No live focus reading right now: holding the last speed multiplier until the signal returns." : "";
+  });
+  el.querySelector("#mkLink").textContent = st.players.map(p => p.status ? p.status() : "").join(" \u00b7 ");
 }
 
-root.MKDSUI = { open, close, isOpen: () => !!ui, _state: () => ui };
+root.MKDSUI = { open, close, isOpen: () => !!ui, _state: () => ui, _frame: () => { if (ui && !ui.closed) frame(ui); } };   // _frame: self-tests pump frames from a timer (headless Chrome throttles animation frames)
 })(window);

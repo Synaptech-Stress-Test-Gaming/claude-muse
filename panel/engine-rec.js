@@ -29,7 +29,8 @@ function engRecStart(o) {
   o = o || {};
   if (engRec || !S.connected) return false;
   const d = new Date();
-  engRec = { name: (S.dev === "cyton" ? "Cyton_recording_" : "Muse2_recording_") + stamp(d), start: d.toISOString(), t0: Date.now(), frames: [], aux: [], hops: [], markers: [], n: 0,
+  engRec = { name: (S.dev === "cyton" ? "Cyton_recording_" : "Muse2_recording_") + (EMBED ? "P" + SLOT + "_" : "") + stamp(d), start: d.toISOString(), t0: Date.now(), frames: [], aux: [], hops: [], markers: [], n: 0,
+    shared: typeof pbSharedSession !== "undefined" ? pbSharedSession : null, player: EMBED ? SLOT : null,
     device: S.dev, fs: null, channels: null, ecgChannel: -1, firstT: null, full: false, onStop: o.onStop || null };
   if (S.dev === "cyton") { S.rec = { v2: true, t0: Date.now(), samples: 0, contactSum: [0, 0, 0, 0], contactN: 0, artSec: 0, motSec: 0 }; setButtons(); $("btnStart").classList.add("on"); setSess(true); }
   return true;
@@ -65,6 +66,8 @@ function engRecBuild(r) {
   }
   const meta = { device: r.device, fs, channels: r.channels, ecgChannel: r.ecgChannel, mains: engState.cfg && engState.cfg.mains || 60, start: r.start, engineMode: typeof engMode !== "undefined" ? engMode : "new",
     config: window.MuseEngine && MuseEngine.CONFIG, selfcheck: engState.selfcheck || null, markers: r.markers, samples: r.n, version: 2 };
+  if (r.shared) meta.sharedSession = r.shared;   // RECORD BOTH (two-player shell): the same id in both players' _meta.json
+  if (r.player) meta.player = r.player;
   return { eeg: eeg.join("\r\n"), aux: ["stream,time_s,v1,v2,v3"].concat(r.aux).join("\r\n"),
     engine: ["time_s,focus,focus_state,focus_conf,stress,stress_state,stress_conf,drowsiness,drowsiness_state,hr_bpm,rmssd_ms,profile,profile_conf,mask_reason,events,legacy_focus"].concat(r.hops).join("\r\n"),
     meta: JSON.stringify(meta, null, 1) };

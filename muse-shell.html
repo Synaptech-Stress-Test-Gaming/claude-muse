@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-look="clean" data-players="1">
+<head>
+<meta charset="utf-8">
+<title>Muse 2 Control Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">{"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/"}}</script>
+<!-- Two-player shell for the Clean look: one iframe per player (muse-panel.html?embed=1&slot=N). See panel/README.md. -->
+<link rel="stylesheet" href="panel/shell.css">
+</head>
+<body>
+<header id="shBar" hidden>
+  <div class="brand"><span class="mono">W</span><b>MUSE 2</b><em>TWO PLAYERS</em></div>
+  <div class="acts">
+    <button type="button" id="shGames" title="Open the game menu"><svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><path d="M16 4h32c8 0 14 8 15 18 1 8-3 14-9 14-5 0-8-5-11-9H21c-3 4-6 9-11 9-6 0-10-6-9-14C2 12 8 4 16 4z"/><path d="M18 14v10M13 19h10"/></svg><span>GAMES</span></button>
+    <button type="button" id="shRec" title="Start (or stop) recording on both players at once"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span>RECORD BOTH</span></button>
+    <button type="button" id="shFull" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>FULLSCREEN</span></button>
+    <div id="shLook" role="radiogroup" aria-label="Look"><button type="button" role="radio" data-look="cosmic" aria-checked="false">Cosmic</button><button type="button" role="radio" data-look="clean" aria-checked="true" class="on">Clean</button><button type="button" role="radio" data-look="neon" aria-checked="false">Neon</button></div>
+  </div>
+</header>
+<div id="shBanner" hidden>Window is small for two players: enlarge it or press Fullscreen.</div>
+<main id="shHalves"></main>
+<div id="shGame"></div>
+<div id="shPause" hidden></div>
+<script src="game/bomb-logic.js?v=reels3"></script>
+<script src="game/bomb.js?v=reels3"></script>
+<script src="game/menu.js"></script>
+<script src="panel/slot-store.js"></script>
+<script src="panel/slot-status.js"></script>
+<script src="panel/shell-layout.js"></script>
+<script src="panel/shell.js"></script>
+</body>
+</html>

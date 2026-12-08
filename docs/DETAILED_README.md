@@ -1,5 +1,7 @@
 # claude-muse: detailed README (status as of 2026-11-15)
 
+**Version J-2.0** (2026-11-22). The text below was written before J-2.0 and is kept as it was; what J-2.0 adds is listed in [../CHANGELOG.md](../CHANGELOG.md).
+
 Browser tools for the Muse 2 EEG headband and the OpenBCI Cyton + Daisy, a new artifact-robust signal engine, and games. Everything runs in
 Chrome or Edge; the Cyton goes through a local Python helper. Part A describes the new engine (added on branch `feat/robust-engine-cyton`);
 Part B is the earlier description of the panel and its Legacy maths, kept as it was (it still applies to Legacy mode).

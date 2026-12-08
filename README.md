@@ -1,5 +1,7 @@
 # claude-muse: Muse 2 / OpenBCI Cyton Control Panel
 
+**Version J-2.0** (adds the endless scrolling reel feed to the bomb game; see [CHANGELOG.md](CHANGELOG.md))
+
 A single-page control panel for two EEG headsets: the **Muse 2** headband (Bluetooth, straight from the browser) and the **OpenBCI Cyton + Daisy** (16 channels, Ultracortex Mark IV, through a small local Python helper). It shows the live signals, turns them into **FOCUS**, **STRESS** and (Cyton) **DROWSY** scores plus two hands-free **buttons** (double blink, jaw-clench tap), and sends them to games on the same computer. No accounts; nothing leaves your computer.
 
 Two engines run side by side and a switch picks which one is shown:
@@ -31,6 +33,12 @@ Close the OpenBCI GUI first: it holds the board.
 **Switching:** click **MUSE** or **CYTON** above Connect at any time; the panel disconnects the current device first, then connects the other one (the Muse reconnects by itself if this browser has paired it before, otherwise press Connect once).
 
 No headset? Add `?demo=1` to the address (`muse-panel.html?demo=1`, or `muse-panel.html?demo=1&device=cyton` for a simulated Cyton) and press Connect.
+
+### Two players (Clean look)
+
+In the **Clean** look the panel runs inside a small shell page (`muse-shell.html`) that can hold a second headband. Press **+ Add second Muse** (right column, under Games): the window splits into **Player 1** (left, cyan) and **Player 2** (right, magenta). Player 2 presses its own **Connect** and picks the *other* Muse once; after that it reconnects by itself, and the split comes back on the next start. **Remove Muse 2** (top right of Player 2's half) goes back to one panel. The bar on top holds **GAMES**, **RECORD BOTH**, **FULLSCREEN** and the look switch. Details and limits: `panel/README.md`.
+
+**The launchers now start Edge with `--allow-file-access-from-files`.** The shell can only talk to the two panels inside it with that flag (on `file://` pages Chrome and Edge otherwise treat every file as a separate origin). It lets pages in the panel's own Edge profile (`MusePanelProfile`, which only ever opens this panel) read local files; it keeps the same storage, so your profiles, baselines and Bluetooth permission stay. **Close every window of that Edge profile once** so the new flag takes effect. Opened any other way (for example a double-click on `muse-panel.html`), the Clean look falls back to today's single panel and says "Two-player mode needs the launcher". Cosmic and Neon are unchanged and single-player.
 
 ## The four outputs
 

@@ -45,7 +45,7 @@
     let Id = null; try { Id = req("Identity", "./identity.js"); } catch (e) { Id = null; }
     let PRI = opts && opts.priors; if (!PRI) { try { PRI = req("PRIORS", "./priors.js"); } catch (e) { PRI = null; } }
     opts = Object.assign({ device: "muse", fs: 256, channels: null, ecgChannel: -1, unusedChannels: [], mains: 60, flags: null, tuned: null, store: null, legacyProvider: null,
-      ownerBaseRate: 0.7, motionTh: null, accel: null, undoPanelHp: null, cfg: null }, opts);
+      ownerBaseRate: 0.7, motionTh: null, accel: null, undoPanelHp: null, cfg: null, firstOwner: true, excludeProfile: null }, opts);
     const dev = opts.device, fs = opts.fs, chans = (opts.channels || (dev === "muse" ? ["TP9", "AF7", "AF8", "TP10"] : [])).slice(), C = chans.length;
     const tuned = opts.tuned || null;
     // tuned.config is either per device ({cyton: {...}, muse: {...}}, as tools/autotune.py writes it) or one object for both
@@ -76,7 +76,7 @@
     const asr = flags.asr && Cl ? Cl.ASR({ fs, channels: eegIdx, cfg: cfg.asr, stored: opts.store && opts.store.asrFor ? opts.store.asrFor(dev) : null }) : null;
     const nlms = flags.nlms && Cl ? Cl.NLMS({ fs, channels: eegIdx, cfg: cfg.nlms }) : null;
     const quarantine = Nm.Quarantine(cfg.quarantineS), epochDet = Nm.EpochDetector({ nCh: eegIdx.length, cyton: dev === "cyton" });
-    const identity = Id ? Id.create({ device: dev, store: opts.store, ownerBaseRate: opts.ownerBaseRate, cfg: cfg.identity }) : null;
+    const identity = Id ? Id.create({ device: dev, store: opts.store, ownerBaseRate: opts.ownerBaseRate, cfg: cfg.identity, firstOwner: opts.firstOwner, excludeProfile: opts.excludeProfile }) : null;
 
     // ---- sample store (30 s rings indexed by absolute sample index)
     const R = { raw: [], xd: [], xa: [], xc: [], xb: [] }; for (let c = 0; c < C; c++) { R.raw.push(new Float32Array(L)); R.xd.push(new Float32Array(L)); R.xa.push(new Float32Array(L)); R.xb.push(new Float32Array(L)); if (asr || nlms) R.xc.push(new Float32Array(L)); }

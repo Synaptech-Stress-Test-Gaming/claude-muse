@@ -1,5 +1,7 @@
 # panel/: the control panel, split by category
 
+**Version J-2.0** (see [../CHANGELOG.md](../CHANGELOG.md))
+
 ## Start here: `AA-muse-raw/` connects to the Muse 2 and gives the direct signals
 
 | File | Category | What is in it | Who typically edits |

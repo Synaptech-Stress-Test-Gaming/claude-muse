@@ -39,17 +39,18 @@ const FSEG=25,fbar=$("fbar");
 for(let i=0;i<FSEG;i++){const s=document.createElement("span");s.style.height=(22+i*(78/(FSEG-1)))+"%";fbar.appendChild(s);}
 
 /* fit the 16:9 stage to the window */
-function fit(){const k=Math.min(innerWidth/1672,innerHeight/941),st=$("stage");S.k=k;
+/* the stage is 1672 x 941 (landscape), or 900 x 970 in the portrait arrangement of a two-player half (data-arr="portrait", panel/split.css) */
+function fit(){const por=document.documentElement.dataset.arr==="portrait",W=por?900:1672,H=por?970:941,k=Math.min(innerWidth/W,innerHeight/H),st=$("stage");S.k=k;
   if(document.documentElement.dataset.look==="clean"){ // clean look: the card fills the window, so the borders stay equal at any window shape
     st.style.width=innerWidth/k+"px";st.style.height=innerHeight/k+"px";st.style.transform=`scale(${k})`;}
   else{st.style.width="";st.style.height="";
-    st.style.transform=`translate(${(innerWidth-1672*k)/2}px,${(innerHeight-941*k)/2}px) scale(${k})`;}}
+    st.style.transform=`translate(${(innerWidth-W*k)/2}px,${(innerHeight-H*k)/2}px) scale(${k})`;}}
 fit();addEventListener("resize",fit);
 
 function toast(msg,kind,ms){const t=$("toast");t.className=kind==="info"?"info":"";t.style.display="flex";$("toastText").textContent=msg;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",ms||6000);}
 function setStatus(kind,text){$("lamp").className=kind;$("statusText").textContent=text;}
 function setButtons(){
-  $("btnConnect").disabled=S.connected||S.connecting;
+  $("btnConnect").disabled=S.connected||(S.connecting&&!S.autoTry); // a silent reconnect at page load never locks Connect
   $("btnDisconnect").disabled=!(S.connected||S.connecting);
   $("btnStart").disabled=!S.connected||!!S.rec;
   $("btnStop").disabled=!S.rec;
@@ -67,7 +68,17 @@ const C=(cosmic,key)=>TH?TH[key]:cosmic;
 function readTheme(){const c=getComputedStyle(document.documentElement),v=n=>c.getPropertyValue(n).trim();
   return {grid:v("--cv-grid"),text:v("--cv-text"),mid:v("--cv-mid"),err:v("--cv-err"),raw:v("--cv-raw"),hr:v("--cv-hr"),muted:v("--cv-muted"),
     band:{delta:v("--b-delta"),theta:v("--b-theta"),alpha:v("--b-alpha"),beta:v("--b-beta"),gamma:v("--b-gamma")}};}
+/* Clean runs in the two-player shell (muse-shell.html), so switching to or from Clean reloads; Cosmic <-> Neon stays instant */
+function pbLookReload(l){
+  try{localStorage.setItem("muse2panel.look",l);sessionStorage.setItem("museshell.lookToast","1");}catch(e){}
+  const q=new URLSearchParams(location.search);["look","noshell","fallback","embed","slot"].forEach(x=>q.delete(x));
+  if(l==="clean"){const t=q.toString();location.href="muse-shell.html"+(t?"?"+t:"");}else{q.set("look",l);location.href="muse-panel.html?"+q.toString();}
+}
 function setLook(l){
+  const prev=document.documentElement.dataset.look;
+  if(prev!==l&&(prev==="clean"||l==="clean")){
+    if(typeof pbShell==="function"&&pbShell()){pbShell().setLook(l);return;}
+    pbLookReload(l);return;}
   document.documentElement.dataset.look=l;TH=l==="clean"?readTheme():null;
   const sw=$("lookSw"),order=["cosmic","clean","neon"],ix=order.indexOf(l);sw.style.setProperty("--i",ix);
   sw.querySelectorAll("button").forEach(b=>{const on=b.dataset.look===l;b.setAttribute("aria-checked",on);b.tabIndex=on?0:-1;});

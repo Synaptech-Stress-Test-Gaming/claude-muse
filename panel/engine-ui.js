@@ -105,11 +105,11 @@ function engUiCyConnectBuild() {
   d.querySelectorAll(".sw button").forEach(b => b.addEventListener("click", () => { if (EngConn.busy) return; engUiCyConnectTab(b.dataset.tab); }));
   $("cyConnGo").addEventListener("click", engUiCyConnectGo);
   $("cyConnSim").addEventListener("click", () => { engUiCyConnectClose(false); engStartCySim(); });
-  try { $("cyConnIp").value = localStorage.getItem("muse2panel.cytonIp") || ""; } catch (e) {}
+  try { $("cyConnIp").value = localStorage.getItem(slotKey("muse2panel.cytonIp")) || ""; } catch (e) {}
 }
 function engUiCyConnectTab(tab) {
   EngConn.tab = tab; EngConn.st = {}; EngConn.err = ""; EngConn.askedAt = 0; EngConn.findSince = 0; EngConn.note = {};
-  try { localStorage.setItem("muse2panel.cytonLink", tab); } catch (e) {}
+  try { localStorage.setItem(slotKey("muse2panel.cytonLink"), tab); } catch (e) {}
   engUiCyConnectRender();
 }
 /* open the page; opts from engConnect: { last, helperUp, port } (resumes at once when it can), or an error text */
@@ -144,7 +144,7 @@ async function engUiCyConnectGo() {
     engStartCyDongle(port);
   } else {
     if (await engProbeHelper(3000)) { EngConn.st = { start: "done" }; EngConn.busy = true; engUiCyConnectRender(); engStartCyHelper(); return; }
-    const ip = ($("cyConnIp").value || "").trim(); try { localStorage.setItem("muse2panel.cytonIp", ip); } catch (e) {}
+    const ip = ($("cyConnIp").value || "").trim(); try { localStorage.setItem(slotKey("muse2panel.cytonIp"), ip); } catch (e) {}
     EngConn.st = { start: "active" }; EngConn.askedAt = Date.now(); EngConn.busy = true; engUiCyConnectRender();
     const a = document.createElement("a"); a.href = "musecyton:wifi" + (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) ? "?ip=" + ip : ""); a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove();
   }

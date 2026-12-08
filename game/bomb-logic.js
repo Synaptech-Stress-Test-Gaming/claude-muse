@@ -22,7 +22,8 @@ const TUNING = {
   calmDecay: 0.012,      // mind-clear fades by this much per second after you put the phone down
   shortAt: 3,            // this many wet patches on one module short it out until you wipe
   calmModeSec: 12,       // finishing the phone feed forces calm (no shaking or sweat) for this long, once per bomb
-  phoneMinSec: 6,        // you must have watched at least this long before reaching the end counts
+  phoneMinSec: 6,        // you must have watched at least this long before scrolling counts
+  feedScrollPx: 6000,    // scrolling this many pixels of reels (endless feed) triggers calm mode
   calmRampSec: 2         // effects fade back in over this long after calm mode ends
 };
 

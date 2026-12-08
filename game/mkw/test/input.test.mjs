@@ -1,0 +1,22 @@
+/* Tests for game/mkw/sim/input.mjs. Run: node game/mkw/test/input.test.mjs */
+import { assignPads, keyInputs, readPad, merge } from "../sim/input.mjs";
+let fails = 0;
+const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+ok(eq(assignPads([0, 1], 2, {}), { 0: 0, 1: 1 }), "two pads, two humans: first is Player 1, second Player 2");
+ok(eq(assignPads([3], 2, {}), { 3: 1 }), "one pad, two humans: the pad is Player 2 (Player 1 keeps WASD)");
+ok(eq(assignPads([0, 2], 1, {}), { 0: 0, 2: 0 }), "one human: every pad drives Player 1");
+ok(eq(assignPads([0, 1], 2, { 0: 1, 1: 0 }), { 0: 1, 1: 0 }), "LB+RB swap overrides are applied");
+ok(eq(assignPads([], 2, {}), {}), "no pads: nothing assigned");
+const k2 = keyInputs(new Set(["KeyW", "KeyD", "ArrowUp", "ArrowLeft", "ShiftRight", "Enter"]), 2);
+ok(k2.length === 2 && k2[0].accel && k2[0].steer === 1 && !k2[0].drift && k2[1].accel && k2[1].steer === -1 && k2[1].drift && k2[1].item, "two humans: WASD drives Player 1, arrows + right Shift + Enter drive Player 2");
+const k1 = keyInputs(new Set(["ArrowUp", "KeyZ", "KeyX"]), 1);
+ok(k1.length === 1 && k1[0].accel && k1[0].drift && k1[0].item, "one human: both columns and Z / X drive Player 1");
+const btn = on => ({ pressed: on, value: on ? 1 : 0 }), pad = (ax, on) => ({ axes: [ax, 0], buttons: Array.from({ length: 17 }, (_, i) => btn(on.includes(i))) });
+ok(readPad(pad(0.1, [])).steer === 0, "dead zone 0.18");
+ok(readPad(pad(1, [7])).steer === 1 && readPad(pad(1, [7])).accel, "stick right + RT");
+ok(readPad(pad(0, [14, 1])).steer === -1 && readPad(pad(0, [14, 1])).brake, "D-pad left + B");
+ok(readPad(pad(0, [4, 5])).swap && readPad(pad(0, [9])).pause, "LB+RB = swap, Start = pause");
+ok(merge({ steer: 1, accel: true }, { steer: 1, item: true }).steer === 1 && merge({ steer: 1 }, { item: true }).item, "merge clamps steer and ORs buttons");
+console.log(fails ? fails + " FAILED" : "all passed");
+process.exit(fails ? 1 : 0);

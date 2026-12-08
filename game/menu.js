@@ -16,11 +16,18 @@
 
    ctx (built by the panel on every call): stage, connected, focusReady, stressLive, focus(), stress() [0..1 or null = no reading], sensors(), status(),
      metrics() -> {focus, stress, drowsiness} from the new engine (each {value, conf, state, reason}) or null,
-     events() -> the button events (double_blink, clench_tap) since the last call, engine ("new" | "legacy"), device ("muse" | "cyton") */
+     events() -> the button events (double_blink, clench_tap) since the last call, engine ("new" | "legacy"), device ("muse" | "cyton"),
+     focusNew() -> the New engine's focus whatever the NEW/LEGACY switch says (null when stale or unavailable), focusNewState() -> {value, state, reason, conf} | null,
+     link() -> "idle" | "connecting" | "live" | "dropped", slot, color, label(),
+     players -> one such ctx per player (the two-player shell gives two; the single panel gives [ctx]); the top-level fields are Player 1's.
+   In the two-player shell (muse-shell.html) ctx also has: stage = a full-window overlay, paused() (true while a player's headband is dropped),
+     onPause(cb), onResume(cb), onGameOpen(), onGameClose() (call them so the shell greys out Add / Remove player while a game runs).
+   register() also takes module: "./path.mjs" (relative to this file): play() imports it first and calls launch(ctx, done, module). */
 "use strict";
 (function (root) {
 
 const games = [];
+const BASE = (typeof document !== "undefined" && document.currentScript && document.currentScript.src) || (typeof location !== "undefined" ? location.href : "");   // module paths resolve against game/
 let cfg = null, overlay = null;
 const loaded = {};
 
@@ -68,7 +75,9 @@ async function play(g) {
   try {
     close();
     if (g.scripts) for (const s of g.scripts) await load(s);
-    await g.launch(ctx(), () => { /* back to the panel */ });
+    let mod = null;
+    if (g.module) { try { mod = await import(new URL(g.module, BASE).href); } catch (e) { console.error(e); alert(g.title + " needs the launcher: start the panel with Open Muse Panel.bat."); return; } }
+    await g.launch(ctx(), () => { /* back to the panel */ }, mod);
   } catch (e) { console.error(e); alert("Could not start " + g.title + ": " + e.message); }
 }
 function open() { if (!overlay) build(); render(); overlay.style.display = "flex"; }
@@ -89,23 +98,37 @@ function attach(c) {
   if (c.button) { c.button.disabled = false; c.button.style.opacity = "1"; c.button.style.cursor = "pointer"; c.button.title = "Open the game menu"; c.button.addEventListener("click", open); }
 }
 
+/* Mario Kart: the humans are the players whose headband link is not idle (at least Player 1). Focus follows the NEW/LEGACY switch. */
+function kartPlayers(c) { const ps = (c.players && c.players.length ? c.players : [c]); const on = ps.filter(p => !p.link || p.link() !== "idle"); return on.length ? on : ps.slice(0, 1); }
+const FOCUS_OK = ["live", "held", "learning"];
+/* Mario Kart is driven by the number on each player's panel meter: New or Legacy, FOCUS, STRESS or DROWSY, whatever is selected */
+function kartNeeds(c) {
+  const ps = kartPlayers(c), bad = ps.map((p, i) => (p.meter ? p.meter() : p.focusNew ? p.focusNew() : null) == null ? (p.slot || i + 1) : 0).filter(Boolean);
+  const hint = c.engine === "legacy" ? "Connect the headband and press Auto Set Baselines first." : "Connect the headband first.";
+  if (ps.length < 2) return bad.length ? { ok: false, msg: hint } : { ok: true, msg: "The meter is live." };
+  return bad.length ? { ok: false, msg: "Player " + bad[0] + ": " + hint } : { ok: true, msg: "Both players are live." };
+}
 /* ---------- built-in games ---------- */
 register({
   id: "defuse", title: "Defuse", icon: "💣", input: "stress", kind: "inline",
   blurb: "Defuse a bomb using its own service sheet. The more stressed you are, the more your hands shake and the more it sweats. Phone on the table to calm down. Pick the source in the game: stress meter, focus (more focus = less stress) or a manual slider.",
   needs: c => c.focusReady ? { ok: true, msg: "Focus mode is ready (more focus = less stress)." + (c.stressLive ? " Stress meter is live too." : "") } : c.stressLive ? { ok: true, msg: "Stress meter is live." } : { ok: true, msg: c.engine === "new" ? "Manual slider only. Connect the headband first." : "Manual slider only. Connect the headband and press Auto Set Baselines for focus mode." },
-  launch: c => root.BombUI.open({ source: c.focusReady ? "focus" : c.stressLive ? "stress" : "test", stress: c.stressLive ? c.stress : null, focus: c.focusReady ? c.focus : null, status: c.status, metrics: c.metrics, events: c.events, engine: c.engine })
+  launch: c => { if (c.onGameOpen) c.onGameOpen();
+    root.BombUI.open({ source: c.focusReady ? "focus" : c.stressLive ? "stress" : "test", stress: c.stressLive ? c.stress : null, focus: c.focusReady ? c.focus : null, status: c.status, metrics: c.metrics, events: c.events, engine: c.engine,
+      paused: c.paused || null, onClose: () => { if (c.onGameClose) c.onGameClose(); } }); }
 });
 register({
-  id: "mariokart-js", title: "Mario Kart (browser)", icon: "🏎", input: "focus", kind: "inline", scripts: ["game/mkds.js", "game/mkds-render.js"],
-  blurb: "Race on Figure-8 Circuit. Your focus score sets your kart's speed (0.5x to 1.5x).",
-  needs: c => c.engine === "new" ? (c.focusReady ? { ok: true, msg: "Focus is live." } : { ok: false, msg: "Connect the headband first." })
-    : c.focusReady ? { ok: true, msg: "Focus baselines are set." } : { ok: false, msg: "Connect the headband and press Auto Set Baselines first." },
-  launch: c => root.MKDSUI.open({ stage: c.stage, focus: c.focus, sensors: c.sensors, status: c.status, metrics: c.metrics, events: c.events, onClose: () => {} })
+  id: "mariokart-js", title: "Mario Kart", icon: "🏎", input: "focus", kind: "inline", module: "./mkw/main.mjs",
+  blurb: "24 racers in 3D. The number on your meter (focus or stress, New or Legacy) sets your speed (0.5x to 1.5x). Two connected players race in split screen.",
+  needs: c => kartNeeds(c),
+  launch: (c, done, m) => { if (c.onGameOpen) c.onGameOpen();
+    const players = kartPlayers(c).map(p => Object.assign({}, p, { focusNew: () => (p.meter ? p.meter() : p.focusNew()) }));
+    m.open({ stage: c.stage, players, paused: c.paused || (() => false), onPause: c.onPause || (() => {}), onResume: c.onResume || (() => {}),
+      onClose: () => { if (c.onGameClose) c.onGameClose(); } }); }
 });
 register({
-  id: "mariokart-py", title: "Mario Kart (Python)", icon: "🐍", input: "focus", kind: "external",
-  blurb: "The same race as a desktop pygame app. It reads the focus score the panel sends to this computer.",
+  id: "mariokart-py", title: "Mario Kart (Python, legacy)", icon: "🐍", input: "focus", kind: "external",
+  blurb: "The earlier race as a desktop pygame app. DS-style, single-player, not updated. It reads Player 1's focus score the panel sends to this computer.",
   howto: "Windows: double-click game-py/Run Mario Kart.bat<br>Mac: python3 game-py/mario_kart.py (see game-py/README.md)"
 });
 register({
@@ -114,5 +137,5 @@ register({
   howto: "Windows: double-click game-link/Run Stacker.bat<br>(see game-link/README.md)"
 });
 
-root.GameMenu = { register, attach, open, close, games };
+root.GameMenu = { register, attach, open, close, games, play: id => { const g = games.find(x => x.id === id); return g ? play(g) : Promise.reject(new Error("no game " + id)); } };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -119,6 +119,7 @@ const TRACK = buildTrack();
 /* ---------------- race ---------------- */
 function createRace(opts) {
   opts = opts || {};
+  const humans = opts.players === 2 ? 2 : 1;   // two humans: Player 2 drives Luigi's kart (split screen)
   const rand = rng(opts.seed == null ? 1234 : opts.seed);
   const T = TRACK, laps = opts.laps || LAPS;
   const g = {
@@ -126,22 +127,25 @@ function createRace(opts) {
     m: 1, mTarget: 1, focusPct: 50, resultsT: 0, results: null, over: false
   };
 
-  g.setFocus = function (pct, instant) {
+  /* focus per human: setFocus(pct, instant, playerIndex = 0). g.m / g.mTarget / g.focusPct are Player 1's (kept for older callers). */
+  g.setFocus = function (pct, instant, pi) {
     if (pct == null || isNaN(pct)) return; // hold the last value when the signal drops
-    g.focusPct = clamp(pct, 0, 100);
-    g.mTarget = 0.5 + g.focusPct / 100;  // 0 -> 0.5x, 50 -> 1.0x, 100 -> 1.5x
-    if (instant) g.m = g.mTarget;
+    const P = g.players[pi || 0]; if (!P) return;
+    P.focusPct = clamp(pct, 0, 100);
+    P.mTarget = 0.5 + P.focusPct / 100;  // 0 -> 0.5x, 50 -> 1.0x, 100 -> 1.5x
+    if (instant) P.m = P.mTarget;
   };
 
-  // grid: player starts last, as in a first Grand Prix race
-  const order = ["peach", "luigi", "yoshi", "toad", "dk", "wario", "bowser", "mario"];
+  // grid: the player starts last, as in a first Grand Prix race (two humans: Player 2 = Luigi, second to last)
+  const order = humans === 2 ? ["peach", "yoshi", "toad", "dk", "wario", "bowser", "luigi", "mario"] : ["peach", "luigi", "yoshi", "toad", "dk", "wario", "bowser", "mario"];
+  const humanIds = humans === 2 ? ["mario", "luigi"] : ["mario"];
   order.forEach((id, gi) => {
     const c = CHARS.find(q => q.id === id), sp = T.pts[T.start];
     const row = gi >> 1, side = (gi & 1) ? 1 : -1;
     const back = 60 + row * 62 + (gi & 1) * 24;
     const x = sp.x - sp.tx * back + sp.nx * side * 38, y = sp.y - sp.ty * back + sp.ny * side * 38;
     const k = {
-      id: c.id, c, isPlayer: id === "mario", x, y, h: Math.atan2(sp.ty, sp.tx), v: 0,
+      id: c.id, c, isPlayer: humanIds.includes(id), pi: humanIds.indexOf(id), m: 1, mTarget: 1, focusPct: 50, prevItem: false, x, y, h: Math.atan2(sp.ty, sp.tx), v: 0,
       drift: 0, driftT: 0, hop: 0, boostT: 0, boostAdd: 0, spinT: 0, spinAng: 0, starT: 0, shrinkT: 0, ghostT: 0, bulletT: 0, goldT: 0, goldCd: 0, inkT: 0,
       item: null, rouletteT: 0, coins: 0, idx: T.start - 2 - row * 4, s: 0, dist: -back, lap: 0, finished: false, finishTime: null, place: gi + 1,
       stallT: 0, accelHeldSince: null, rocket: false, bo: 0, hits: 0,
@@ -151,7 +155,9 @@ function createRace(opts) {
     k.s = T.pts[k.idx].s;
     g.karts.push(k);
   });
-  g.player = g.karts.find(k => k.isPlayer);
+  g.players = humanIds.map(id => g.karts.find(k => k.id === id));
+  g.player = g.players[0];
+  for (const key of ["m", "mTarget", "focusPct"]) Object.defineProperty(g, key, { get: () => g.player[key], set: v => { g.player[key] = v; }, enumerable: true });
 
   // item boxes (4 across) and coins
   [0.09, 0.27, 0.47, 0.60, 0.78, 0.92].forEach(f => {
@@ -294,7 +300,7 @@ function createRace(opts) {
     if (g.state !== "racing" && !k.finished) { acc = false; steer = 0; drift = false; }
 
     // speed cap. Only the base cap and the base acceleration use the focus multiplier; boosts keep their own absolute values.
-    const m = isP ? g.m : 1;
+    const m = isP ? k.m : 1;
     let cap = MAXV * m * (1 + 0.006 * k.coins);
     if (!isP) cap = MAXV * k.ai.skill * (g.rubber ? g.rubber(k) : 1);
     if (k.shrinkT > 0) cap *= 0.7;
@@ -303,7 +309,7 @@ function createRace(opts) {
     if (k.starT > 0) add = Math.max(add, MAXV * 0.12);
     if (k.bulletT > 0) { cap = MAXV; add = MAXV * 0.5; }
     const top = cap + add;
-    const accel = Math.max(ACC * (isP ? g.m : 1), k.boostT > 0 || k.bulletT > 0 ? ACC * 2.5 : 0);
+    const accel = Math.max(ACC * (isP ? k.m : 1), k.boostT > 0 || k.bulletT > 0 ? ACC * 2.5 : 0);
 
     if (k.stallT > 0) acc = false; // burnout after an early start
     if (acc && !brk) {
@@ -370,7 +376,9 @@ function createRace(opts) {
   }
 
   g.rubber = function (k) {
-    const p = g.player; const gap = k.dist - p.dist; // positive: this AI is ahead of the player
+    // the nearer human along the track (one human: exactly as before)
+    let p = g.players[0]; for (const h of g.players) if (Math.abs(k.dist - h.dist) < Math.abs(k.dist - p.dist)) p = h;
+    const gap = k.dist - p.dist; // positive: this AI is ahead of that human
     return clamp(1 - gap / 6000, 0.92, 1.07);
   };
 
@@ -434,21 +442,23 @@ function createRace(opts) {
   }
 
   /* ---------- main step ---------- */
+  /* input: one object (one human) or an array, one per human */
   g.step = function (input) {
     const dt = DT;
     g.frame++; g.t += dt;
-    g.m += (g.mTarget - g.m) * (1 - Math.exp(-dt / 1.0));
+    const NEUTRAL = { steer: 0, accel: false, brake: false, drift: false, item: false };
+    const ins = g.players.map((P, i) => (Array.isArray(input) ? input[i] : i === 0 ? input : null) || NEUTRAL);
+    g.players.forEach(P => { P.m += (P.mTarget - P.m) * (1 - Math.exp(-dt / 1.0)); });
     const P = g.player;
     // start sequence
     if (g.state === "countdown") {
-      if (input.accel && P.accelHeldSince == null) P.accelHeldSince = g.t;
-      if (!input.accel) P.accelHeldSince = null;
+      g.players.forEach((H, i) => { if (ins[i].accel && H.accelHeldSince == null) H.accelHeldSince = g.t; if (!ins[i].accel) H.accelHeldSince = null; });
       if (g.t >= 0) {
         g.state = "racing"; ev("go", null);
-        if (P.accelHeldSince != null) {
-          const early = -P.accelHeldSince;
-          if (early <= 0.5) { P.rocket = true; giveBoost(P, MAXV * 0.30, 1.0); P.v = MAXV * 0.4; ev("rocket", P); }
-          else if (early >= 1.0) { P.stallT = 0.9; ev("burnout", P); }
+        for (const H of g.players) if (H.accelHeldSince != null) {
+          const early = -H.accelHeldSince;
+          if (early <= 0.5) { H.rocket = true; giveBoost(H, MAXV * 0.30, 1.0); H.v = MAXV * 0.4; ev("rocket", H); }
+          else if (early >= 1.0) { H.stallT = 0.9; ev("burnout", H); }
         }
         g.karts.forEach(k => { if (!k.isPlayer && k.ai.skill > 0.98 && rand() < 0.6) giveBoost(k, MAXV * 0.25, 0.8); });
       }
@@ -457,9 +467,8 @@ function createRace(opts) {
     g.karts.forEach(k => { k.place = placeOf(k); });
     for (const k of g.karts) {
       let inp;
-      if (k.isPlayer && !k.finished) inp = input; else inp = aiInput(k);
+      if (k.isPlayer && !k.finished) inp = ins[k.pi]; else inp = aiInput(k);
       if (k.isPlayer && k.finished) inp = aiInput(k); // cruise in after finishing
-      if (k.goldT > 0 && k.isPlayer && input.item && !input.itemPrev) { /* handled below */ }
       if (g.state === "countdown") { inp = { steer: 0, accel: false, brake: false, drift: false }; }
       stepKart(k, inp, dt);
       if (!k.isPlayer) aiUseItem(k);
@@ -467,8 +476,9 @@ function createRace(opts) {
       if (k.rouletteT > 0) { k.rouletteT -= dt; if (k.rouletteT <= 0) { k.item = { type: pickItem(k) }; ev("gotitem", k, { item: k.item.type }); } }
     }
     // player item use (edge triggered by caller, or held for gold)
-    const edge = !!input.item && !g.prevItem; g.prevItem = !!input.item;
-    if (edge && g.state === "racing" && !P.finished) useItem(P, !!input.back);
+    g.players.forEach((H, i) => { const it = !!ins[i].item, edge = it && !H.prevItem; H.prevItem = it;
+      if (edge && g.state === "racing" && !H.finished) useItem(H, !!ins[i].back); });
+    g.prevItem = P.prevItem;
     // kart vs kart
     for (let i = 0; i < g.karts.length; i++) for (let j = i + 1; j < g.karts.length; j++) {
       const a = g.karts[i], b = g.karts[j];
@@ -499,9 +509,11 @@ function createRace(opts) {
     if (g.fx) { g.fx.forEach(f => f.t += dt); g.fx = g.fx.filter(f => f.t < 0.6); }
     // finish / results
     if (g.state === "racing") {
-      if (P.finished) {
+      // one human: 4 s after the finish. Two humans: 4 s after both finished, or 30 s after the first one did.
+      if (g.players.some(H => H.finished)) {
         g.resultsT += dt;
-        if (g.resultsT > 4 || g.karts.every(k => k.finished)) { g.state = "results"; g.results = computeResults(); }
+        const all = g.players.every(H => H.finished);
+        if ((all && (g.allDoneT = (g.allDoneT || 0) + dt) > 4) || g.resultsT > (g.players.length > 1 ? 30 : 4) || g.karts.every(k => k.finished)) { g.state = "results"; g.results = computeResults(); }
       }
       if (g.t > 600) { g.state = "results"; g.results = computeResults(); }
     }
@@ -511,7 +523,7 @@ function createRace(opts) {
   function computeResults() {
     const pts = [10, 8, 6, 4, 3, 2, 1, 0];
     const list = g.karts.slice().sort((a, b) => rank(b) - rank(a));
-    return list.map((k, i) => ({ place: i + 1, id: k.id, name: k.c.name, time: k.finished ? k.finishTime : null, points: pts[i], player: k.isPlayer }));
+    return list.map((k, i) => ({ place: i + 1, id: k.id, name: k.c.name, time: k.finished ? k.finishTime : null, points: pts[i], player: k.isPlayer, human: k.isPlayer ? k.pi : null }));
   }
 
   g.speedMult = () => g.m;
