@@ -37,6 +37,9 @@ const S = {
   hp:[{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0}], rms:[null,null,null,null], rmsAcc:[{s:0,n:0},{s:0,n:0},{s:0,n:0},{s:0,n:0}],
   pct:[null,null,null,null], usable:4, artUntil:0,
   raw:[0,1,2,3].map(()=>new Float32Array(BUF_LEN)), rawPos:0,
+  rawD:[0,1,2,3].map(()=>new Float32Array(BUF_LEN)), rawIdx:new Float64Array(BUF_LEN).fill(NaN), // raw view only: 1 Hz high-passed copy, and the sample index of each slot (to line up the engine's masks)
+  dhp:[0,1,2,3].map(()=>({x:0,y:0})), rawSc:[null,null,null,null], railN:[0,0,0,0], cq:[null,null,null,null], // display filter state, raw view scale, rail count, contact parts
+
   rec:null, view:"bands", pip:null, k:1, gapAt:-1e9, holdUntil:0,
   dev:"muse" // "muse" | "cyton": URL ?device=, else localStorage muse2panel.device, else muse (switching disconnects the current device first; panel/engine-link.js)
 };

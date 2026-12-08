@@ -127,9 +127,19 @@ function draw(){
   if(S.view==="raw"){
     SENSORS.forEach((n,i)=>{
       const {g,w,h}=prep($("rc"+i));
-      grid(g,w,h,"±"+RAW_SCALE+" µV fixed scale");
-      g.strokeStyle=C("rgba(110,150,255,.12)","grid");g.beginPath();const y1=h/2-(h/2-2)*100/RAW_SCALE,y2=h/2+(h/2-2)*100/RAW_SCALE;g.moveTo(0,y1);g.lineTo(w,y1);g.moveTo(0,y2);g.lineTo(w,y2);g.stroke();
-      if(S.connected)trace(g,w,h,S.raw[i],S.rawPos,(h/2-2)/RAW_SCALE,C("#7fe0ff","raw"));
+      const sc=S.dev==="muse"?rawScale(i):RAW_SCALE;
+      grid(g,w,h,"±"+Math.round(sc)+" µV · 1 Hz high-pass");
+      if(!S.connected)return;
+      const buf=S.dev==="muse"?S.rawD[i]:S.raw[i],amp=(h/2-2)/sc,segs=S.dev==="muse"?rawMasks(i,w):[];
+      segs.forEach(s=>{g.fillStyle="rgba(150,150,160,.28)";g.fillRect(s.x0,0,s.x1-s.x0,h);
+        if(s.x1-s.x0>34){g.fillStyle="rgba(225,225,232,.9)";g.font="600 10px "+FONT;g.textAlign="left";g.fillText(s.reason.toUpperCase(),s.x0+4,12);}});
+      trace(g,w,h,buf,S.rawPos,amp,C("#7fe0ff","raw"));
+      if(segs.length){g.save();g.beginPath();segs.forEach(s=>g.rect(s.x0,0,s.x1-s.x0,h));g.clip();g.clearRect(0,0,w,h);
+        segs.forEach(s=>{g.fillStyle="rgba(150,150,160,.28)";g.fillRect(s.x0,0,s.x1-s.x0,h);});
+        trace(g,w,h,buf,S.rawPos,amp,"#8a8f99");g.restore();}
+      // clipped spikes: red ticks on the edge they ran into
+      const lim=h/2-2;g.fillStyle="#ff4a3a";
+      for(let x=0;x<w;x++){const v=buf[(S.rawPos+Math.floor(x/w*BUF_LEN))%BUF_LEN]*amp;if(v>lim)g.fillRect(x,0,1,4);else if(v<-lim)g.fillRect(x,h-4,1,4);}
     });
   }
   {const {g,w,h}=prep($("hrCv"));
@@ -138,6 +148,25 @@ function draw(){
   if(S.view==="raw"){const {g,w,h}=prep($("rc4"));grid(g,w,h,"auto scale");
     if(S.connected&&PL.filled>0)pulseDraw(g,w,h,PL.raw,PL.rawPos,PL.raw.length,"scaleRaw");}
   requestAnimationFrame(draw);
+}
+/* raw view scale: 4 x the typical size (1.4826 x median |v|) of the last 4 s, so normal signal uses about the middle half and spikes stand out.
+   Grows at once, shrinks slowly; never below ±10 µV. */
+function rawScale(i){
+  const b=S.rawD[i],a=[];for(let k=0;k<BUF_LEN;k+=2)a.push(Math.abs(b[k]));a.sort((p,q)=>p-q);
+  const want=Math.max(10,4*1.4826*a[a.length>>1]),cur=S.rawSc[i];
+  return S.rawSc[i]=cur==null||want>cur?want:cur+0.02*(want-cur);
+}
+/* the new engine's masked stretches for sensor i, as x ranges on a canvas of width w (Muse only; engine time = (index - first index) / fs) */
+function rawMasks(i,w){
+  const e=typeof engState!=="undefined"&&engState.eng,A=engState&&engState.muse&&engState.muse.state;
+  if(!e||!e.mask||!A||A.idx0==null||typeof engIsNew==="function"&&!engIsNew())return[];
+  const out=[];let cur=null;
+  const tA=(S.rawIdx[S.rawPos]-A.idx0)/FS,tB=(S.rawIdx[(S.rawPos+BUF_LEN-1)%BUF_LEN]-A.idx0)/FS;
+  const its=e.mask.intervalsFor(i,isNaN(tA)?-1e9:tA,isNaN(tB)?1e9:tB+1);if(!its.length)return out;
+  for(let x=0;x<w;x++){const ix=S.rawIdx[(S.rawPos+Math.floor(x/w*BUF_LEN))%BUF_LEN];let r=null;
+    if(!isNaN(ix)){const t=(ix-A.idx0)/FS;for(const it of its)if(t>=it.t0&&t<it.t1){r=it.reason;break;}}
+    if(r&&cur&&cur.reason===r&&cur.x1===x)cur.x1=x+1;else if(r){cur={x0:x,x1:x+1,reason:r};out.push(cur);}else cur=null;}
+  return out;
 }
 function pulseDraw(g,w,h,buf,start,len,key){ // pulse windows fit the largest value of the last 4 s
   let pk=0;for(let k=0;k<len;k+=2){const a=Math.abs(buf[(start+k)%buf.length]);if(a>pk)pk=a;}

@@ -9,7 +9,7 @@ function resetStream(){
   S.alignMode="seq";S.qArr=[[],[],[],[]];S.stall=0;S.lastEmitted=0;S.emitted=0;S.lostSamples=0;S.cnt=0;S.arrIdx=0;
   S.hp.forEach(h=>{h.x=0;h.y=0;});S.rms=[null,null,null,null];S.pct=[null,null,null,null];S.rmsAcc.forEach(a=>{a.s=0;a.n=0;});
   S.gapAt=-1e9;S.holdUntil=0;
-  S.raw.forEach(a=>a.fill(0));S.rawPos=0;BANDS.forEach(b=>{b.buf.fill(0);b.pos=0;b.scale=null;makeFilters(b);});
+  S.raw.forEach(a=>a.fill(0));S.rawPos=0;S.rawD.forEach(a=>a.fill(0));S.rawIdx.fill(NaN);S.dhp.forEach(h=>{h.x=0;h.y=0;});S.rawSc=[null,null,null,null];S.railN=[0,0,0,0];S.cq=[null,null,null,null];BANDS.forEach(b=>{b.buf.fill(0);b.pos=0;b.scale=null;makeFilters(b);});
   ppgFullReset();resetMotion();
   if(typeof engTapReset==="function")engTapReset();
 }
@@ -40,10 +40,12 @@ function emit(vals,idx){
     const h=S.hp[c],uv=vals[c],y=uv-h.x+0.995*h.y;h.x=uv;h.y=y;ys[c]=y; // only the constant offset is removed
     S.rmsAcc[c].s+=y*y;S.rmsAcc[c].n++;
     if(Math.abs(y)>300)S.artUntil=Date.now()+1200;
+    if(Math.abs(uv)>=995)S.railN[c]++; // the 12-bit reading is pinned at its end (electrode floating or saturated)
   }
   if(typeof engTapEeg==="function")engTapEeg(ys,idx);
   if(S.emitted<FS*2)return; // first 2 seconds: offset filter still settling, not shown
-  for(let c=0;c<4;c++)S.raw[c][S.rawPos]=ys[c];
+  for(let c=0;c<4;c++){S.raw[c][S.rawPos]=ys[c];const d=S.dhp[c],z=ys[c]-d.x+0.9758*d.y;d.x=ys[c];d.y=z;S.rawD[c][S.rawPos]=z;} // raw view: 1 Hz high-pass so slow drift does not fill the window
+  S.rawIdx[S.rawPos]=idx;
   S.rawPos=(S.rawPos+1)%BUF_LEN;
   let sum=0,n=0;
   for(let c=0;c<4;c++){const r=S.rms[c];if(r==null||(r>0.5&&r<400)){sum+=ys[c];n++;}}
@@ -72,6 +74,24 @@ function recPush(idx,ys,bv){
   motionRecFill(r.d,o+14);   // 3 columns: accelerometer / gyroscope features and the motion gate state (panel/motion.js)
   const oe=o+14+MOTION_REC_COLNAMES.length;if(typeof engRecFill==="function")engRecFill(r.d,oe);else for(let k=0;k<REC_ENG_COLS;k++)r.d[oe+k]=NaN;
 }
+/* contact quality 0-100 from the last second (min of three checks), so a floating electrode cannot score just because its size looks normal:
+     rail : the reading is pinned at the end of the 12-bit range           > 2% of samples -> 0
+     size : RMS of 1-40 Hz (µV)       <1 -> 0 (flat), 1-3 ramp, 3-60 -> 100, 60-150 ramp, >150 -> 0
+     mains: RMS 45-65 Hz / RMS 1-40 Hz  (a floating electrode picks up the 50/60 Hz wiring)  <= 0.5 -> 100, >= 4 -> 0, log-linear between
+   One 256-point Hann DFT per sensor per second. Thresholds are first guesses; S.cq[i] keeps the parts (hover a sensor tile to see them). */
+const CQ_W=Float32Array.from({length:FS},(_,n)=>0.5-0.5*Math.cos(2*Math.PI*n/(FS-1))),CQ_WE=CQ_W.reduce((s,w)=>s+w*w,0);
+function contactScore(i,rail){
+  if(S.emitted<FS*3)return null;
+  const b=S.raw[i],st=(S.rawPos-FS+BUF_LEN)%BUF_LEN;let m=0;for(let n=0;n<FS;n++)m+=b[(st+n)%BUF_LEN];m/=FS;
+  const P=k=>{let re=0,im=0;for(let n=0;n<FS;n++){const v=(b[(st+n)%BUF_LEN]-m)*CQ_W[n],ph=2*Math.PI*k*n/FS;re+=v*Math.cos(ph);im-=v*Math.sin(ph);}return 2*(re*re+im*im)/(FS*CQ_WE);};
+  let pe=0,pl=0;for(let k=1;k<=40;k++)pe+=P(k);for(let k=45;k<=65;k++)pl+=P(k);
+  const eeg=Math.sqrt(pe),line=Math.sqrt(pl),ratio=line/Math.max(eeg,0.1);
+  const sRail=rail>0.02?0:100;
+  const sSize=eeg<1?0:eeg<3?(eeg-1)/2*100:eeg<=60?100:eeg<150?(150-eeg)/90*100:0;
+  const sLine=ratio<=0.5?100:ratio>=4?0:100*(1-Math.log(ratio/0.5)/Math.log(8));
+  S.cq[i]={eeg,line,ratio,rail,sRail,sSize,sLine};
+  return Math.min(sRail,sSize,sLine);
+}
 const fmt=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
 function sessMsg(t){const e=$("sessM");e.textContent=t;e.removeAttribute("data-idle");}
 function setSess(running){
@@ -80,13 +100,13 @@ function setSess(running){
 setInterval(()=>{
   const muse=S.dev!=="cyton"; // Cyton mode: panel/engine-ui.js paints the sensor strip, rates, heart rate and motion line instead
   if(muse)SENSORS.forEach((nm,i)=>{
-    const a=S.rmsAcc[i],rms=a.n?Math.sqrt(a.s/a.n):0;if(a.n)S.rms[i]=rms;a.s=0;a.n=0;
-    let raw;
-    if(rms<0.5)raw=0;else if(rms<3)raw=(rms-0.5)/2.5*100;else if(rms<=40)raw=100;else if(rms<200)raw=(200-rms)/160*100;else raw=0;
-    S.pct[i]=S.pct[i]==null?raw:S.pct[i]+0.5*(raw-S.pct[i]);
+    const a=S.rmsAcc[i],rms=a.n?Math.sqrt(a.s/a.n):0,rail=a.n?S.railN[i]/a.n:0;if(a.n)S.rms[i]=rms;a.s=0;a.n=0;S.railN[i]=0;
+    const raw=contactScore(i,rail);
+    if(raw!=null)S.pct[i]=S.pct[i]==null?raw:S.pct[i]+0.5*(raw-S.pct[i]);
     const el=$("sen"+i),q=el.querySelector(".q");let cls="",txt="--";
     if(S.connected&&S.emitted>0){const p=Math.round(S.pct[i]);txt=p+"%";cls=p>=70?"good":p>=40?"fair":"poor";}
     el.className="sensor "+cls;q.textContent=txt;
+    {const c=S.cq[i];el.title=c?nm+": 1-40 Hz "+c.eeg.toFixed(1)+" µV, mains "+c.line.toFixed(1)+" µV (ratio "+c.ratio.toFixed(2)+"), pinned "+Math.round(c.rail*100)+"%":nm;}
     $("rq"+i).textContent=txt;
     $("rr"+i).textContent=S.connected&&S.rms[i]!=null?rms.toFixed(1)+" µV":"--";
   });
