@@ -67,7 +67,7 @@
     const G = events.groups;
     const mask = Mk.create({ fs, device: dev, channels: chans, groups: G, eegIdx, cfg: cfg.mask });
     let Sp = null; try { Sp = req("Spike", "./spike.js"); } catch (e) { Sp = null; }
-    const spike = Sp ? Sp.create({ fs, channels: chans, eegIdx, mask, cfg: cfg.spike }) : null;
+    const spike = Sp ? Sp.create({ fs, channels: chans, eegIdx, mask, cfg: cfg.spike, isExcluded: c => contact.isExcluded(c) }) : null;
     let gate = Mo.Gate({ kind: dev, cfg: cfg.motion, th: opts.motionTh });
     const proxy = Mo.Proxy({ fs, nCh: C, kind: dev });
     const feat = Ft.create({ fs, device: dev, channels: chans, eegIdx, iaf: opts.iaf || null });
