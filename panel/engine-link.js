@@ -142,6 +142,13 @@ function engTapMotion(kind, v, now) { if (S.dev === "muse") engMuseAdapter().mot
 function engTapReset() { if (engState.muse) engState.muse.reset(); }
 
 /* ---------- frames -> engine ---------- */
+/* which artifact types freeze the scores: ?mask=spike (default while testing one type at a time), ?mask=spike,blink,... or ?mask=all.
+   "signal lost" (no data) always masks. Read from this page or the two-player shell around it. */
+function engMaskAllow() {
+  let v = null; try { v = new URLSearchParams(location.search).get("mask") || new URLSearchParams(parent.location.search).get("mask"); } catch (e) {}
+  v = v || "spike"; if (v === "all") return null;
+  return v.split(",").map(s => s.trim()).filter(Boolean).concat(["signal lost"]);
+}
 function engEnsureEngine(f) {
   const key = f.device + "|" + f.streamId + "|" + f.fs + "|" + f.channels.join(",");
   if (engState.eng && engState.engKey === key) return engState.eng;
@@ -151,7 +158,7 @@ function engEnsureEngine(f) {
     unusedChannels: f.device === "cyton" && cfg ? cfg.unusedChannels : [], mains: cfg && cfg.mains || 60, accel: f.device === "cyton" && cfg && cfg.accel === false ? false : null,
     priors: M.PRIORS, tuned: M.TUNED || null, store: window.engStore || null,
     legacyProvider: f.device === "muse" ? () => ({ focus: S.connected ? pctOf(focus) : null, stress: window.StressMeter ? StressMeter.value() : null }) : null,
-    motionTh: f.device === "muse" && MOT.th && MOT.th.calibrated ? MOT.th : null, undoPanelHp: f.device === "muse",
+    motionTh: f.device === "muse" && MOT.th && MOT.th.calibrated ? MOT.th : null, undoPanelHp: f.device === "muse", cfg: { mask: { allow: engMaskAllow() } },
     firstOwner: SLOT !== 2, excludeProfile: EMBED ? () => (typeof pbOther === "function" ? pbOther().profileId : null) || null : null });   // two-player shell: Player 2 never gets the owner by default, nor Player 1's profile
   engState.eng.onEvent = engOnButton;
   if (engState.selfcheck && f.device === "cyton") engState.eng.setHelperInfo(engState.selfcheck);

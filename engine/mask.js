@@ -27,7 +27,8 @@
     const k = Object.assign({}, DEF, o.cfg || {}), fs = o.fs, G = o.groups || {}, all = o.eegIdx || o.channels.map((_, i) => i);
     const groupOf = c => { const out = new Set([c]); for (const g of ["frontal", "temporal", "posterior", "other"]) if ((G[g] || []).includes(c)) G[g].forEach(x => out.add(x)); return [...out]; };
     const M = { list: [], open: [], flags: [], openFlags: [] };
-    function addInt(t0, t1, reason, chans, ev) { if (t1 <= t0) return null; const it = { t0, t1, reason, chans: chans ? [...new Set(chans)] : null, ev: ev || null }; M.list.push(it); return it; }
+    const allowed = r => !k.allow || k.allow.includes(r);   // cfg.allow: only these reasons mask (testing one artifact type at a time); null = all
+    function addInt(t0, t1, reason, chans, ev) { if (t1 <= t0 || !allowed(reason)) return null; const it = { t0, t1, reason, chans: chans ? [...new Set(chans)] : null, ev: ev || null }; M.list.push(it); return it; }
     /* turn a finalised event into its mask interval(s) */
     function add(ev) {
       if (k.disabled) return null;                                // test control only (M2: "with masking disabled")
@@ -51,7 +52,7 @@
       }
     }
     /* open masks: [{t0, reason, chans}] valid until replaced (the pipeline sets them every tick); they extend to +infinity */
-    function setOpen(list) { M.open = k.disabled ? [] : list.filter(Boolean); }
+    function setOpen(list) { M.open = k.disabled ? [] : list.filter(x => x && allowed(x.reason)); }
     function setOpenFlags(list) { M.openFlags = list.filter(Boolean); }
     function prune(tNow) { const lo = tNow - k.keepS; M.list = M.list.filter(x => x.t1 >= lo); M.flags = M.flags.filter(x => x.t1 >= lo); }
     function intervalsFor(c, t0, t1) {

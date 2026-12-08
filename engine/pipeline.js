@@ -66,6 +66,8 @@
     const events = Ev.create({ fs, device: dev, channels: chans, eegIdx, cfg: cfg.events, det, mains: opts.mains, undoPanelHp: opts.undoPanelHp != null ? opts.undoPanelHp : dev === "muse" && !!opts.legacyProvider });
     const G = events.groups;
     const mask = Mk.create({ fs, device: dev, channels: chans, groups: G, eegIdx, cfg: cfg.mask });
+    let Sp = null; try { Sp = req("Spike", "./spike.js"); } catch (e) { Sp = null; }
+    const spike = Sp ? Sp.create({ fs, channels: chans, eegIdx, mask, cfg: cfg.spike }) : null;
     let gate = Mo.Gate({ kind: dev, cfg: cfg.motion, th: opts.motionTh });
     const proxy = Mo.Proxy({ fs, nCh: C, kind: dev });
     const feat = Ft.create({ fs, device: dev, channels: chans, eegIdx, iaf: opts.iaf || null });
@@ -300,6 +302,7 @@
         for (let c = 0; c < C; c++) { const x = f.samples[c][k]; pre.run(c, x); R.raw[c][p] = x; R.xd[c][p] = pre.xd; R.xb[c][p] = pre.xb; R.xa[c][p] = pre.xa; xbArr[c] = pre.xb; xdArr[c] = pre.xd; if (st.useProxy) proxy.push(c, pre.xb); }
         have[p] = 1;
         events.push(i, xbArr, xdArr);
+        if (spike) spike.push(i, xbArr);
         if (ecg) ecg.push(i, f.samples[ecgCh][k]);
         if (nlms) nlms.process(i, R.xa, R.xc, p); else if (asr) for (const c of eegIdx) R.xc[c][p] = R.xa[c][p];
         st.idx = i;
@@ -340,7 +343,7 @@
     function montageKey() { return dev + "|" + eegIdx.map(c => chans[c]).sort().join(",") + (ecgCh >= 0 ? "|ecg" : ""); }
     eng.montage = montageKey;
     eng.identity = identity;
-    eng.metrics = metrics; eng.features = feat; eng.mask = mask; eng.events = events; eng.contact = contact;
+    eng.metrics = metrics; eng.features = feat; eng.mask = mask; eng.spike = spike; eng.events = events; eng.contact = contact;
     eng.debug = () => ({ t: st.t, hops: st.hops, epochs: st.epochs, cleanSec: st.cleanSec, gate: st.gateState, proxy: st.useProxy, aliasWarn: st.aliasWarn, D, flags,
       features: Object.fromEntries(Object.entries(metrics.feats).map(([k2, f2]) => [k2, { loc: f2.location(), scale: f2.scale(), W: f2.personalTime(), eOff: f2.eOff, learning: f2.learning() }])),
       det: events.det(), iaf: feat.iafEstimate(), quarantine: quarantine.items.length, ecg: st.ecgOut, ppg: st.ppgOut, asr: asr ? asr.debug() : null });
