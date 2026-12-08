@@ -132,11 +132,16 @@ function draw(){
       if(!S.connected)return;
       const buf=S.dev==="muse"?S.rawD[i]:S.raw[i],amp=(h/2-2)/sc,segs=S.dev==="muse"?rawMasks(i,w):[];
       segs.forEach(s=>{g.fillStyle="rgba(150,150,160,.28)";g.fillRect(s.x0,0,s.x1-s.x0,h);
-        if(s.x1-s.x0>34){g.fillStyle="rgba(225,225,232,.9)";g.font="600 10px "+FONT;g.textAlign="left";g.fillText(s.reason.toUpperCase(),s.x0+4,12);}});
+        if(s.x1-s.x0>34&&s.x0>96){g.fillStyle="rgba(225,225,232,.9)";g.font="600 10px "+FONT;g.textAlign="left";g.fillText(s.reason.toUpperCase(),s.x0+4,12);}});
       trace(g,w,h,buf,S.rawPos,amp,C("#7fe0ff","raw"));
       if(segs.length){g.save();g.beginPath();segs.forEach(s=>g.rect(s.x0,0,s.x1-s.x0,h));g.clip();g.clearRect(0,0,w,h);
         segs.forEach(s=>{g.fillStyle="rgba(150,150,160,.28)";g.fillRect(s.x0,0,s.x1-s.x0,h);});
         trace(g,w,h,buf,S.rawPos,amp,"#8a8f99");g.restore();}
+      // freeze indicators: this sensor right now (top left); the focus score (top centre of the first row)
+      if(S.dev==="muse"&&engState.eng){const now=segs.length&&segs[segs.length-1].x1>=w-2?segs[segs.length-1].reason:null;
+        rawChip(g,6,5,now?"IGNORED · "+now.toUpperCase():"IN USE",now?"#8a8f99":"#2f8a5f");
+        if(i===0){const f=window.EngineOut&&EngineOut.focus,st=f&&f.state,fr=st==="held"||st==="stale";
+          rawChip(g,w/2-80,5,!f?"SCORE: --":fr?"SCORE FROZEN"+(f.reason?" · "+f.reason.toUpperCase():""):"SCORE LIVE",!f?"#8a8f99":fr?"#c0392b":"#2f8a5f");}}
     });
   }
   {const {g,w,h}=prep($("hrCv"));
@@ -165,6 +170,7 @@ function rawMasks(i,w){
     if(r&&cur&&cur.reason===r&&cur.x1===x)cur.x1=x+1;else if(r){cur={x0:x,x1:x+1,reason:r};out.push(cur);}else cur=null;}
   return out;
 }
+function rawChip(g,x,y,text,col){g.font="700 10px "+FONT;const tw=g.measureText(text).width;g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(x,y,tw+12,16,8):g.rect(x,y,tw+12,16);g.fill();g.fillStyle="#fff";g.textAlign="left";g.fillText(text,x+6,y+12);}
 function pulseDraw(g,w,h,buf,start,len,key){ // pulse windows fit the largest value of the last 4 s
   let pk=0;for(let k=0;k<len;k+=2){const a=Math.abs(buf[(start+k)%buf.length]);if(a>pk)pk=a;}
   pk=Math.max(pk,1e-6);const cur=PL[key];PL[key]=(cur==null||pk>cur)?pk:cur+0.04*(pk-cur);
