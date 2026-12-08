@@ -29,7 +29,7 @@
     cyton: { blinkFloorUv: 60, blinkDerivFloor: 600, blinkAmpMed: 120, blinkAmpMad: 30 },
     muse: { blinkFloorUv: 40, blinkDerivFloor: 400, blinkAmpMed: 80, blinkAmpMad: 20 },
     blinkK: 4, blinkAmpFrac: 0.4, volFactor: 1.5, volMadK: 3, volDurMs: 350, blinkMinMs: 80, blinkMaxMs: 800, blinkCommonRatio: 2,
-    emgRatioIn: 3.0, emgRatioOut: 2.0, emgBaseFloorUv: 0.5, emgInMs: 100, emgOutMs: 50, emgEnvMs: 75, emgBaseS: 60, emgStallS: 60,
+    emgRatioIn: 3.0, emgRatioOut: 2.0, emgBaseFloorUv: 0.5, emgInMs: 100, emgOutMs: 50, emgEnvMs: 75, emgBaseS: 60, emgStallS: 20, emgWarmS: 5,
     popSlope: 12500, satUv: 300, eyesClosedIn: 2.0, eyesClosedOut: 1.3, saccadeUv: 40, saccadeK: 5
   };
   const GROUPS = {
@@ -111,6 +111,7 @@
         if (s.prev != null && settled && !excluded[c]) { const st = Math.abs(xb[c] - s.prev); if (st > k.popSlope / fs) S.steps.push({ i, c, t }); if (Math.abs(xb[c]) > k.satUv && t - S.satAt[c] > 1) { S.satAt[c] = t; S.steps.push({ i, c, t, sat: true }); } }
         s.prev = xb[c];
         if (!settled || excluded[c]) continue;
+        if (S.base[c].count < k.emgWarmS / 0.05) continue;   // warm-up: no bursts until the baseline holds 5 s of this channel (a near-silent first second made every later sample look like a burst)
         const b = Math.max(k.emgBaseFloorUv, S.base[c].count ? S.base[c].median() : e), r = e / b;
         if (S.merged) S.merged.rAll[c] = Math.max(S.merged.rAll[c] || 0, r);
         if (!S.inB[c]) {
