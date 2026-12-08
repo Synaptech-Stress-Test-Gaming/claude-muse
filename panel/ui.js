@@ -137,9 +137,6 @@ function draw(){
       if(segs.length){g.save();g.beginPath();segs.forEach(s=>g.rect(s.x0,0,s.x1-s.x0,h));g.clip();g.clearRect(0,0,w,h);
         segs.forEach(s=>{g.fillStyle="rgba(150,150,160,.28)";g.fillRect(s.x0,0,s.x1-s.x0,h);});
         trace(g,w,h,buf,S.rawPos,amp,"#8a8f99");g.restore();}
-      // clipped spikes: red ticks on the edge they ran into
-      const lim=h/2-2;g.fillStyle="#ff4a3a";
-      for(let x=0;x<w;x++){const v=buf[(S.rawPos+Math.floor(x/w*BUF_LEN))%BUF_LEN]*amp;if(v>lim)g.fillRect(x,0,1,4);else if(v<-lim)g.fillRect(x,h-4,1,4);}
     });
   }
   {const {g,w,h}=prep($("hrCv"));

@@ -75,7 +75,7 @@ function recPush(idx,ys,bv){
   const oe=o+14+MOTION_REC_COLNAMES.length;if(typeof engRecFill==="function")engRecFill(r.d,oe);else for(let k=0;k<REC_ENG_COLS;k++)r.d[oe+k]=NaN;
 }
 /* contact quality 0-100 from the last second (min of three checks), so a floating electrode cannot score just because its size looks normal:
-     rail : the reading is pinned at the end of the 12-bit range           > 2% of samples -> 0
+     rail : the reading is pinned at the end of the 12-bit range           0% -> 100, 20% or more of samples -> 0
      size : RMS of 1-40 Hz (µV)       <1 -> 0 (flat), 1-3 ramp, 3-60 -> 100, 60-150 ramp, >150 -> 0
      mains: RMS 45-65 Hz / RMS 1-40 Hz  (a floating electrode picks up the 50/60 Hz wiring)  <= 0.5 -> 100, >= 4 -> 0, log-linear between
    One 256-point Hann DFT per sensor per second. Thresholds are first guesses; S.cq[i] keeps the parts (hover a sensor tile to see them). */
@@ -86,7 +86,7 @@ function contactScore(i,rail){
   const P=k=>{let re=0,im=0;for(let n=0;n<FS;n++){const v=(b[(st+n)%BUF_LEN]-m)*CQ_W[n],ph=2*Math.PI*k*n/FS;re+=v*Math.cos(ph);im-=v*Math.sin(ph);}return 2*(re*re+im*im)/(FS*CQ_WE);};
   let pe=0,pl=0;for(let k=1;k<=40;k++)pe+=P(k);for(let k=45;k<=65;k++)pl+=P(k);
   const eeg=Math.sqrt(pe),line=Math.sqrt(pl),ratio=line/Math.max(eeg,0.1);
-  const sRail=rail>0.02?0:100;
+  const sRail=Math.max(0,100*(1-rail/0.2)); // 0% pinned -> 100, 20% or more pinned -> 0
   const sSize=eeg<1?0:eeg<3?(eeg-1)/2*100:eeg<=60?100:eeg<150?(150-eeg)/90*100:0;
   const sLine=ratio<=0.5?100:ratio>=4?0:100*(1-Math.log(ratio/0.5)/Math.log(8));
   S.cq[i]={eeg,line,ratio,rail,sRail,sSize,sLine};
